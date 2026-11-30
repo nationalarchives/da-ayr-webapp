@@ -72,6 +72,11 @@ MAPPED_DIGITAL_FILE_PATHS = {
 BODY_CSV_NAME = "AYR-body-metadata.csv"
 SERIES_CSV_NAME = "AYR-series-metadata.csv"
 CONSIGNMENT_CSV_NAME = "AYR-consignment-metadata.csv"
+LEGAL_STATUS_LABELS = {
+    "PublicRecord": "Public Record(s)",
+    "WelshPublicRecord": "Welsh Public Record(s)",
+    "NotPublicRecord": "Not Public Record(s)",
+}
 
 
 def utc_now_text() -> str:
@@ -244,6 +249,10 @@ def build_known_metadata(
     description = record.get("description")
     public_description = record.get("publicDescription")
     physical_description = record.get("physicalDescription")
+    legal_status = record.get("legalStatus")
+
+    if isinstance(legal_status, str):
+        legal_status = LEGAL_STATUS_LABELS.get(legal_status, legal_status)
 
     title_closed = derive_closed_flag(title, public_title)
     description_closed = derive_closed_flag(description, public_description)
@@ -270,7 +279,7 @@ def build_known_metadata(
         "former_reference_department": record.get("formerReferenceDepartment"),
         "held_by": record.get("heldBy"),
         "language": record.get("language"),
-        "legal_status": record.get("legalStatus"),
+        "legal_status": legal_status,
         "note": record.get("note"),
         "rights_copyright": record.get("copyrightHolders"),
         "closure_period": sensitivity.get("closurePeriod"),

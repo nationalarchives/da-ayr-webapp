@@ -92,7 +92,7 @@ def make_record() -> dict:
         "formerReferenceDepartment": "TEST 123",
         "heldBy": "The National Archives",
         "language": "English",
-        "legalStatus": "Public Record(s)",
+        "legalStatus": "PublicRecord",
         "note": "Test note",
         "copyrightHolders": ["Crown copyright", "Test copyright"],
         "customRecordField": "keep this source value",
@@ -550,6 +550,26 @@ class TestWorkerHandler:
 
 
 class TestCsvConversion:
+    @pytest.mark.parametrize(
+        ("source_value", "expected_value"),
+        [
+            ("WelshPublicRecord", "Welsh Public Record(s)"),
+            ("NotPublicRecord", "Not Public Record(s)"),
+            ("OtherStatus", "OtherStatus"),
+        ],
+    )
+    def test_build_known_metadata_normalises_legal_status(
+        self, source_value, expected_value
+    ):
+        record = make_record()
+        record["legalStatus"] = source_value
+
+        metadata = csv_module.build_known_metadata(
+            record, record["digitalFiles"][0]
+        )
+
+        assert metadata["legal_status"] == expected_value
+
     def test_convert_record_to_csv_writes_expected_csv_files(
         self, tmp_path, monkeypatch
     ):
