@@ -67,12 +67,9 @@
                             <span class="record-page__scope-text">{{ record["transferring_body"] }}</span>
                         </p>
                         <h1 class="record-page__heading" id="record-heading" aria-live="polite">
-                            {%- for part in record["file_name"].split("_") %}{{ part | e }}
-                                {% if not loop.last %}
-                                    _
-                                    <wbr>
-                                {% endif %}
-                            {% endfor %}
+                            {# djlint:off #}
+                          {%- for part in record["file_name"].split("_") -%}{{ part | e }}{% if not loop.last %}_{% endif %}<wbr>{%- endfor -%}
+                            {# djlint:on #}
                         </h1>
                     </div>
                 </div>
