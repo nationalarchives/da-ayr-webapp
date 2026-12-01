@@ -1,4 +1,3 @@
-import json
 import logging
 import os
 import subprocess  # nosec
@@ -7,7 +6,6 @@ import threading
 from enum import Enum
 from typing import Dict
 
-import boto3
 
 # import requests
 import textract
