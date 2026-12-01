@@ -6,7 +6,6 @@ import threading
 from enum import Enum
 from typing import Dict
 
-
 # import requests
 import textract
 
