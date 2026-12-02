@@ -17,9 +17,9 @@
 {% block beforeContent %}{{ super() }}{% endblock %}
 {% block content %}
     <!-- SEARCH  -->
+    {% include "top-search.html" %}
     <div class="govuk-grid-row browse__page desktop mobile">
         {{ super() }}
-        {% include "top-search.html" %}
         <!-- TABLE -->
         <div class="govuk-grid-column-full govuk-grid-column-full__page_container">
             <div class="browse-details">
