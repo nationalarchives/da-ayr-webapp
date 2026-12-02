@@ -1158,7 +1158,7 @@ class TestSearchResults:
 
         verify_browse_heading(response_string, "1,144,224 records found")
         assert (
-            "Only the first 10,000 records are shown; add keywords or apply filters to narrow your search."
+            "Only the first 10,000 records are shown; add keywords or apply filters to narrow your results."
             in response_string
         )
 

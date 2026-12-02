@@ -436,7 +436,7 @@ def test_browse_redirects_invalid_page_to_browse(client, mock_all_access_user):
         (20, 500, "Showing 9,981–10,000 of 10,000", False),
     ],
 )
-def test_browse_caps_pagination_at_10000_results(
+def test_browse_caps_pagination__and_shows_message_at_10000_results(
     client,
     mock_all_access_user,
     per_page,
@@ -456,6 +456,11 @@ def test_browse_caps_pagination_at_10000_results(
 
     assert response.status_code == 200
     assert b"1,144,224 records" in response.data
+    response_string = response.data.decode()
+    assert (
+        "Only the first 10,000 records are shown; add keywords or apply filters to narrow your results."
+        in response_string
+    )
     soup = BeautifulSoup(response.data, "html.parser")
     summary = soup.select_one(".browse__header-cell")
     assert summary is not None
