@@ -313,10 +313,14 @@ class TestRecord:
 
         html = response.data.decode()
 
+        rendered_file_name_html = app.jinja_env.from_string(
+            '{%- for part in file_name.split("_") -%}{{ part | e }}{% if not loop.last %}_{% endif %}<wbr>{%- endfor -%}'
+        ).render(file_name=file.FileName)
+
         expected_header_title_html = f"""
                                 <span class="record-page__scope-text">{file.consignment.series.body.Name}</span>
                                 </p>
-                                <h1 class="record-page__heading" id="record-heading" aria-live="polite">{file.FileName}</h1>
+                                <h1 class="record-page__heading" id="record-heading" aria-live="polite">{rendered_file_name_html}</h1>
                 """
 
         assert_contains_html(
