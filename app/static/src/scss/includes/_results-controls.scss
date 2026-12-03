@@ -1,17 +1,17 @@
-@use "../../../../../node_modules/govuk-frontend/dist/govuk/helpers/spacing" as
-  govuk-spacing;
+@use "../../../../../node_modules/govuk-frontend/dist/govuk/helpers/spacing"
+  as *;
 @use "variables" as *;
 
 .ayr-results-controls {
-  margin-bottom: govuk-spacing.govuk-spacing(4);
+  margin-bottom: govuk-spacing(4);
 
   display: flex;
   flex-wrap: nowrap;
-  gap: govuk-spacing.govuk-spacing(7);
+  gap: govuk-spacing(7);
 
   @media screen and (width <= $breakpoint-desktop) {
     flex-wrap: wrap;
-    gap: govuk-spacing.govuk-spacing(3);
+    gap: govuk-spacing(3);
   }
 
   .ayr-results-controls-enhanced & > .ayr-results-control[data-auto-submit] {
