@@ -1,4 +1,3 @@
-import json
 import logging
 import os
 import subprocess  # nosec
@@ -6,8 +5,6 @@ import tempfile
 import threading
 from enum import Enum
 from typing import Dict
-
-import boto3
 
 # import requests
 import textract
@@ -38,7 +35,7 @@ TEXTRACT_FILE_PUIDS_FALLBACK_CONVERSION_MAP = {
     "fmt/40": "fmt/412",  # .doc to .docx
     "fmt/609": "fmt/412",  # .doc to .docx
 }
-SLACK_CHANNEL = os.getenv("SLACK_CHANNEL")
+
 ENVIRONMENT = os.getenv("ENVIRONMENT", "local")
 
 
@@ -250,13 +247,3 @@ def convert_file_with_libreoffice(
         )
 
     return output_path
-
-
-def get_slack_webhook():
-    sm = boto3.client("secretsmanager")
-    response = sm.get_secret_value(
-        SecretId="slack-webhook"  # pragma: allowlist secret
-    )
-    secret_string = json.loads(response["SecretString"])
-    slack_webhook = secret_string["slack-webhook"]
-    return slack_webhook
