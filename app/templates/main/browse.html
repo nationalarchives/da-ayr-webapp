@@ -7,9 +7,9 @@
 {% from 'main/components/records-scope-heading.html' import records_scope_heading %}
 {% block pageTitle %}Browse records – {{ config['SERVICE_NAME'] }} – GOV.UK{% endblock %}
 {% block content %}
+    {% include "top-search.html" %}
     <div class="govuk-grid-row browse__page desktop mobile">
         {{ super() }}
-        {% include "top-search.html" %}
         <div class="govuk-grid-column-full govuk-grid-column-full__page_container">
             <div class="browse-details">
                 {% set per_page_options = {"5": "5", "10": "10", "20": "20"} %}
