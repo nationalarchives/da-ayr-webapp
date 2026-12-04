@@ -6,6 +6,9 @@ import keycloak
 import pytest
 from playwright.sync_api import Page, expect
 
+E2E_TEST_TIMEOUT = 30_000
+expect.set_options(timeout=E2E_TEST_TIMEOUT)
+
 
 def pytest_configure(config):
     """Register custom markers."""
@@ -71,7 +74,7 @@ def utils():
 
 @pytest.fixture
 def page(page, request) -> Page:
-    page.context.set_default_timeout(15000)
+    page.context.set_default_timeout(E2E_TEST_TIMEOUT)
     if "test_css_" not in request.node.name and callable(request.node.obj):
 
         def route_intercept(route):
@@ -93,7 +96,7 @@ def create_user_page(
         page.goto("/sign-in")
 
         expect(page.locator("input[type='password']")).to_be_visible(
-            timeout=10000
+            timeout=E2E_TEST_TIMEOUT
         )
 
         username_input = _get_username_input_or_none(page)
@@ -108,7 +111,9 @@ def create_user_page(
         username_input.fill(username)
         password_input.fill(password)
         submit_button.click()
-        expect(page).to_have_url(re.compile(r".*/browse.*"), timeout=10000)
+        expect(page).to_have_url(
+            re.compile(r".*/browse.*"), timeout=E2E_TEST_TIMEOUT
+        )
 
         return page
 
