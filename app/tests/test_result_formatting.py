@@ -86,6 +86,7 @@ def test_filter_opensearch_highlight_results(input_results, expected_output):
         _filter_opensearch_highlight_results(input_results) == expected_output
     )
 
+
 @pytest.mark.parametrize(
     "results, expected",
     [
