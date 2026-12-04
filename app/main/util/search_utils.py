@@ -46,6 +46,7 @@ OPENSEARCH_FIELD_NAME_MAP = {
 def remove_field(fields, field_name):
     return [field for field in fields if field_name != field]
 
+
 def get_open_search_fields_to_search_on_and_sorting(
     search_area, sort="file_name"
 ):
