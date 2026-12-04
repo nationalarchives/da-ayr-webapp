@@ -15,16 +15,19 @@ from app.main.util.search_utils import (
     build_should_clauses,
     execute_search,
     extract_search_terms,
-    filter_opensearch_highlight_results,
-    format_opensearch_results,
     get_all_fields_excluding,
     get_filtered_list,
     get_open_search_fields_to_search_on_and_sorting,
     get_pagination_info,
     is_fuzzy_field,
+    setup_opensearch,
+)
+
+from app.main.util.result_formatting import (
+    filter_opensearch_highlight_results,
+    format_opensearch_results,
     rearrange_opensearch_results_for_relevant_fields,
     reorder_fields,
-    setup_opensearch,
 )
 
 fields_all = [

@@ -88,9 +88,11 @@ from app.main.util.search_utils import (
     execute_search,
     extract_search_terms,
     get_open_search_fields_to_search_on_and_sorting,
-    post_process_opensearch_results,
     setup_opensearch,
 )
+
+from app.main.util.result_formatting import post_process_opensearch_results
+
 from configs.base_config import CONVERTIBLE_PUIDS
 
 from .forms import SearchForm
