@@ -68,6 +68,7 @@ from app.main.util.render_utils import (
     search_within_pdf,
 )
 from app.main.util.request_validation_utils import validate_request
+from app.main.util.result_formatting import post_process_opensearch_results
 from app.main.util.schemas import (
     BrowseConsignmentRequestSchema,
     BrowseRequestSchema,
@@ -90,9 +91,6 @@ from app.main.util.search_utils import (
     get_open_search_fields_to_search_on_and_sorting,
     setup_opensearch,
 )
-
-from app.main.util.result_formatting import post_process_opensearch_results
-
 from configs.base_config import CONVERTIBLE_PUIDS
 
 from .forms import SearchForm

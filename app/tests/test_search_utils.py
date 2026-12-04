@@ -8,6 +8,12 @@ from werkzeug.exceptions import (
     NotFound,
 )
 
+from app.main.util.result_formatting import (
+    filter_opensearch_highlight_results,
+    format_opensearch_results,
+    rearrange_opensearch_results_for_relevant_fields,
+    reorder_fields,
+)
 from app.main.util.search_utils import (
     OPENSEARCH_FIELD_NAME_MAP,
     build_dsl_search_query,
@@ -21,13 +27,6 @@ from app.main.util.search_utils import (
     get_pagination_info,
     is_fuzzy_field,
     setup_opensearch,
-)
-
-from app.main.util.result_formatting import (
-    filter_opensearch_highlight_results,
-    format_opensearch_results,
-    rearrange_opensearch_results_for_relevant_fields,
-    reorder_fields,
 )
 
 fields_all = [

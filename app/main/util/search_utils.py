@@ -7,7 +7,6 @@ from flask import abort, current_app
 from opensearchpy import OpenSearch, RequestsHttpConnection
 
 from app.main.util.closure_status import closure_types_for_record_status
-from app.main.util.date_validator import format_opensearch_date
 from app.main.util.pagination import calculate_total_pages, get_pagination
 
 BROWSE_INDEX = "documents"
