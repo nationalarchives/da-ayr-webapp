@@ -1,6 +1,6 @@
 from app.main.util.date_validator import format_opensearch_date
-
 from app.main.util.search_utils import OPENSEARCH_FIELD_NAME_MAP
+
 
 def format_opensearch_results(results):
     """Format date fields of the _source object inside results"""
