@@ -46,17 +46,17 @@ def _rearrange_opensearch_results_for_relevant_fields(results, sort):
         highlight_fields = result["highlight"]
 
         if sort == "file_name":
-            ordered_highlight = reorder_fields(highlight_fields, ["file_name"])
+            ordered_highlight = _reorder_fields(highlight_fields, ["file_name"])
         elif sort == "description":
-            ordered_highlight = reorder_fields(
+            ordered_highlight = _reorder_fields(
                 highlight_fields, ["description", "file_name"]
             )
         elif sort == "metadata":
-            ordered_highlight = reorder_fields(
+            ordered_highlight = _reorder_fields(
                 highlight_fields, [], ["file_name", "content"]
             )
         elif sort == "content":
-            ordered_highlight = reorder_fields(
+            ordered_highlight = _reorder_fields(
                 highlight_fields, ["content", "file_name"]
             )
         else:

@@ -1,5 +1,3 @@
-from unittest.mock import Mock, patch
-
 import pytest
 
 from app.main.util.result_formatting import (
@@ -8,8 +6,8 @@ from app.main.util.result_formatting import (
     _rearrange_opensearch_results_for_relevant_fields,
     _reorder_fields,
 )
-
 from app.main.util.search_utils import OPENSEARCH_FIELD_NAME_MAP
+
 
 @pytest.mark.parametrize(
     "input_results, expected_output",
@@ -84,8 +82,9 @@ from app.main.util.search_utils import OPENSEARCH_FIELD_NAME_MAP
     ],
 )
 def test_filter_opensearch_highlight_results(input_results, expected_output):
-    assert _filter_opensearch_highlight_results(input_results) == expected_output
-
+    assert (
+        _filter_opensearch_highlight_results(input_results) == expected_output
+    )
 
 @pytest.mark.parametrize(
     "results, expected",
