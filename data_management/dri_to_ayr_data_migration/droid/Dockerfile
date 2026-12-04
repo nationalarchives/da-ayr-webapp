@@ -1,4 +1,4 @@
-FROM public.ecr.aws/lambda/python:3.14@sha256:ba9610dc771f0ca4da05a6d0aefb5499151a29e0b587c7b47e2c8d2fe8003b4f
+FROM public.ecr.aws/lambda/python:3.14@sha256:4cea82720262d401ab478684c06aac604ed20f54b56e4198bda662e89af6c330
 
 ARG DROID_VERSION=6.9.13
 
