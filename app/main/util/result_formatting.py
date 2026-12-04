@@ -1,34 +1,6 @@
 from app.main.util.date_validator import format_opensearch_date
 
-OPENSEARCH_FIELD_NAME_MAP = {
-    "file_name": {"display_name": "File name", "allow_fuzzy": True},
-    "description": {"display_name": "Description", "allow_fuzzy": True},
-    "transferring_body": {
-        "display_name": "Transferring body",
-        "allow_fuzzy": True,
-    },
-    "foi_exemption_code": {"display_name": "FOI code", "allow_fuzzy": True},
-    "content": {"display_name": "Content", "allow_fuzzy": True},
-    "closure_start_date": {
-        "display_name": "Closure start date",
-        "allow_fuzzy": False,
-    },
-    "end_date": {"display_name": "Record date", "allow_fuzzy": False},
-    "date_last_modified": {"display_name": "Record date", "allow_fuzzy": False},
-    "citeable_reference": {
-        "display_name": "Citeable reference",
-        "allow_fuzzy": False,
-    },
-    "series_name": {"display_name": "Series name", "allow_fuzzy": False},
-    "transferring_body_description": {
-        "display_name": "Transferring body description",
-        "allow_fuzzy": True,
-    },
-    "consignment_reference": {
-        "display_name": "Consignment ref",
-        "allow_fuzzy": False,
-    },
-}
+from app.main.util.search_utils import OPENSEARCH_FIELD_NAME_MAP
 
 def format_opensearch_results(results):
     """Format date fields of the _source object inside results"""
