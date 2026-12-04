@@ -2,7 +2,7 @@ from app.main.util.date_validator import format_opensearch_date
 from app.main.util.search_utils import OPENSEARCH_FIELD_NAME_MAP
 
 
-def format_opensearch_results(results):
+def _format_opensearch_results(results):
     """Format date fields of the _source object inside results"""
     results_clone = results.copy()
     for result in results_clone:
@@ -12,7 +12,7 @@ def format_opensearch_results(results):
     return results_clone
 
 
-def filter_opensearch_highlight_results(results):
+def _filter_opensearch_highlight_results(results):
     """Filter highlight results for fields that are not needed"""
     results_clone = results.copy()
     for result in results_clone:
@@ -27,7 +27,7 @@ def filter_opensearch_highlight_results(results):
     return results_clone
 
 
-def rearrange_opensearch_results_for_relevant_fields(results, sort):
+def _rearrange_opensearch_results_for_relevant_fields(results, sort):
     """
     Rearrange OpenSearch results to display relevant highlight fields based on the specified sort order.
 
@@ -67,7 +67,7 @@ def rearrange_opensearch_results_for_relevant_fields(results, sort):
     return results_clone
 
 
-def reorder_fields(fields, priority_fields=[], last_fields=[]):
+def _reorder_fields(fields, priority_fields=[], last_fields=[]):
     """
     Rearranges a dictionary's fields based on priority and last field rules.
 
@@ -92,7 +92,7 @@ def reorder_fields(fields, priority_fields=[], last_fields=[]):
 
 
 def post_process_opensearch_results(results, sort):
-    results = format_opensearch_results(results)
-    results = filter_opensearch_highlight_results(results)
-    results = rearrange_opensearch_results_for_relevant_fields(results, sort)
+    results = _format_opensearch_results(results)
+    results = _filter_opensearch_highlight_results(results)
+    results = _rearrange_opensearch_results_for_relevant_fields(results, sort)
     return results
