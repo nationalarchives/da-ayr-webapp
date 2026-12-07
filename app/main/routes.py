@@ -438,7 +438,7 @@ def browse():
         search_results.get("hits", {}).get("hits", []), "file_name"
     )
     results = [
-        _format_browse_search_hit_for_record_row(hit) for hit in search_hits
+        format_browse_search_hit_for_record_row(hit) for hit in search_hits
     ]
     pagination = get_pagination(page, total_pages)
     query_string_parameters = request.validated_args.copy()
@@ -577,7 +577,7 @@ def search_results(_id: uuid.UUID | None = None):
             search_results["hits"]["hits"], sort
         )
         results = [
-            _format_search_hit_for_record_row(result) for result in results
+            format_search_hit_for_record_row(result) for result in results
         ]
 
         total_records = (

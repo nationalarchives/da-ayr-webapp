@@ -68,7 +68,7 @@ def test_format_browse_hit_uses_last_modified_when_end_date_is_missing():
 
 
 def test_format_browse_hit_preserves_invalid_dates():
-    result =    format_browse_search_hit_for_record_row(
+    result = format_browse_search_hit_for_record_row(
         {
             "_source": {
                 "consignment_transfer_complete_date": "not-a-date",
