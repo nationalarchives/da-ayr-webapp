@@ -1,7 +1,6 @@
 import hmac
 import secrets
 import uuid
-from datetime import datetime
 
 import boto3
 from botocore.exceptions import ClientError
@@ -56,6 +55,10 @@ from app.main.util.pagination import (
     calculate_total_pages,
     get_pagination,
 )
+from app.main.util.record_row_formatting import (
+    _format_browse_search_hit_for_record_row,
+    _format_search_hit_for_record_row,
+)
 from app.main.util.render_utils import (
     create_presigned_url,
     create_presigned_url_for_access_copy,
@@ -92,10 +95,6 @@ from app.main.util.search_utils import (
     setup_opensearch,
 )
 from configs.base_config import CONVERTIBLE_PUIDS
-from app.main.util.record_row_formatting import (
-    _format_browse_search_hit_for_record_row,
-    _format_search_hit_for_record_row,
-)
 
 from .forms import SearchForm
 
@@ -176,6 +175,7 @@ def _build_records_filters_context(
         "series_list": series_list,
         "accessible_body_names": accessible_body_names,
     }
+
 
 @bp.route("/", methods=["GET"])
 def index():
