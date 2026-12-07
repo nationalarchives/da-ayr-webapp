@@ -1,7 +1,7 @@
 from datetime import datetime
 
 
-def _format_search_hit_for_record_row(search_record):
+def format_search_hit_for_record_row(search_record):
     source = search_record.get("_source") or {}
     snippet = None
     highlight = search_record.get("highlight") or {}
@@ -23,7 +23,7 @@ def _format_search_hit_for_record_row(search_record):
     }
 
 
-def _format_browse_search_hit_for_record_row(search_record):
+def format_browse_search_hit_for_record_row(search_record):
     source = search_record.get("_source") or {}
     return {
         "transferring_body_id": source.get("transferring_body_id"),
