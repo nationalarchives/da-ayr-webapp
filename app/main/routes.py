@@ -92,6 +92,10 @@ from app.main.util.search_utils import (
     setup_opensearch,
 )
 from configs.base_config import CONVERTIBLE_PUIDS
+from app.main.util.record_row_formatting import (
+    _format_browse_search_hit_for_record_row,
+    _format_search_hit_for_record_row,
+)
 
 from .forms import SearchForm
 
