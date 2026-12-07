@@ -56,8 +56,8 @@ from app.main.util.pagination import (
     get_pagination,
 )
 from app.main.util.record_row_formatting import (
-    _format_browse_search_hit_for_record_row,
-    _format_search_hit_for_record_row,
+    format_browse_search_hit_for_record_row,
+    format_search_hit_for_record_row,
 )
 from app.main.util.render_utils import (
     create_presigned_url,
