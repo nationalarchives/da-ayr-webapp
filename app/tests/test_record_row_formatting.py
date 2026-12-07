@@ -1,4 +1,4 @@
-from app.main.record_row_formatting import (
+from app.main.util.record_row_formatting import (
     _format_browse_search_hit_for_record_row,
     _format_search_hit_for_record_row,
 )
