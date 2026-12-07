@@ -1,11 +1,11 @@
 from app.main.util.record_row_formatting import (
-    _format_browse_search_hit_for_record_row,
-    _format_search_hit_for_record_row,
+    format_browse_search_hit_for_record_row,
+    format_search_hit_for_record_row,
 )
 
 
 def test_format_search_hit_with_missing_fields_returns_none_values():
-    assert _format_search_hit_for_record_row({}) == {
+    assert format_search_hit_for_record_row({}) == {
         "file_id": None,
         "file_name": None,
         "date_of_record": None,
@@ -20,7 +20,7 @@ def test_format_search_hit_with_missing_fields_returns_none_values():
 
 
 def test_format_search_hit_uses_last_modified_when_end_date_is_missing():
-    result = _format_search_hit_for_record_row(
+    result = format_search_hit_for_record_row(
         {"_source": {"date_last_modified": "2024-02-03"}}
     )
 
@@ -28,7 +28,7 @@ def test_format_search_hit_uses_last_modified_when_end_date_is_missing():
 
 
 def test_format_search_hit_joins_highlighted_content_as_a_snippet():
-    result = _format_search_hit_for_record_row(
+    result = format_search_hit_for_record_row(
         {"highlight": {"content": ["first match", "second match"]}}
     )
 
@@ -36,13 +36,13 @@ def test_format_search_hit_joins_highlighted_content_as_a_snippet():
 
 
 def test_format_search_hit_without_highlights_has_no_snippet():
-    result = _format_search_hit_for_record_row({"highlight": {}})
+    result = format_search_hit_for_record_row({"highlight": {}})
 
     assert result["search_result_snippet"] is None
 
 
 def test_format_browse_hit_with_missing_fields_returns_none_values():
-    assert _format_browse_search_hit_for_record_row({}) == {
+    assert format_browse_search_hit_for_record_row({}) == {
         "transferring_body_id": None,
         "transferring_body": None,
         "series_id": None,
@@ -60,7 +60,7 @@ def test_format_browse_hit_with_missing_fields_returns_none_values():
 
 
 def test_format_browse_hit_uses_last_modified_when_end_date_is_missing():
-    result = _format_browse_search_hit_for_record_row(
+    result = format_browse_search_hit_for_record_row(
         {"_source": {"date_last_modified": "2024-02-03T00:00:00Z"}}
     )
 
@@ -68,7 +68,7 @@ def test_format_browse_hit_uses_last_modified_when_end_date_is_missing():
 
 
 def test_format_browse_hit_preserves_invalid_dates():
-    result = _format_browse_search_hit_for_record_row(
+    result =    format_browse_search_hit_for_record_row(
         {
             "_source": {
                 "consignment_transfer_complete_date": "not-a-date",
