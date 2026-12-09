@@ -21,6 +21,12 @@
   }
 }
 
+.service-page {
+  &--ayr-content {
+    padding-top: govuk-spacing(5);
+  }
+}
+
 .anchor-link-list-ayr {
   margin: 0 0 3rem;
   padding: 1rem;
