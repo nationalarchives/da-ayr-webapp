@@ -1,4 +1,4 @@
-FROM public.ecr.aws/lambda/python:3.14@sha256:aa1050dbc09dd832f3b144d8ec4892e9e3c682b73b361640dd1a7c9e50021124
+FROM public.ecr.aws/lambda/python:3.14@sha256:531a41b447202d4d01f9a075e4ae870ab34666b772808ae086aa8160b85dce36
 
 WORKDIR ${LAMBDA_TASK_ROOT}
 
