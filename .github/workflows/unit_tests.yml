@@ -97,7 +97,7 @@ jobs:
       run: make test-dri-to-ayr
 
     - name: Run Consolidated Record Report Tests
-      run: bash data_management/consolidated_record_report/tests/run_report_e2e.sh
+      run: make test-consolidated-report
 
     - name: Copy OpenSearch Indexer coverage file from shared volume
       run: |

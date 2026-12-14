@@ -165,9 +165,7 @@ services:
       - -p
       - no:cacheprovider
       - -q
-      - data_management/consolidated_record_report/tests/e2e/test_report_e2e.py
-      - data_management/consolidated_record_report/tests/test_consolidated_record_report.py
-      - data_management/consolidated_record_report/tests/test_report_record_availability.py
+      - data_management/consolidated_record_report/tests
     depends_on:
       report-postgres:
         condition: service_healthy

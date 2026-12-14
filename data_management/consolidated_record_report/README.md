@@ -79,10 +79,12 @@ writes, unapproved reads and invocations, and task overrides are denied.
 From the webapp repository root, run:
 
 ```sh
-bash data_management/consolidated_record_report/tests/run_report_e2e.sh
+make test-consolidated-report
 ```
 
-The suite uses synthetic data and local Postgres, OpenSearch and RustFS. It
+The target runs all report unit and integration tests, including any new tests
+added under `tests/`. CI runs the same target on pull requests and merge
+queues. The suite uses synthetic data and local Postgres, OpenSearch and RustFS. It
 does not validate deployed AWS IAM, proxy authentication, AWS TLS, bucket
 policy, KMS or production capacity. It uses isolated, disposable report
 services in `docker-compose.test.yml`, not the shared test database.
