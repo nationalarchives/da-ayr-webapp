@@ -88,8 +88,11 @@ def test_create_presigned_url_for_access_copy_raises_for_missing_object(
         "HeadObject",
     )
 
-    with app.app_context(), pytest.raises(
-        Exception, match="No converted file in Access Copy bucket"
+    with (
+        app.app_context(),
+        pytest.raises(
+            Exception, match="No converted file in Access Copy bucket"
+        ),
     ):
         create_presigned_url_for_access_copy(mock_file)
 
