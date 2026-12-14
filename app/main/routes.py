@@ -60,8 +60,6 @@ from app.main.util.record_row_formatting import (
     format_search_hit_for_record_row,
 )
 from app.main.util.render_utils import (
-    create_presigned_url,
-    create_presigned_url_for_access_copy,
     generate_breadcrumb_values,
     generate_image_manifest,
     generate_pdf_manifest,
@@ -69,6 +67,10 @@ from app.main.util.render_utils import (
     get_file_extension,
     get_file_puid,
     search_within_pdf,
+)
+from app.main.util.presigned_url_util import (
+    create_presigned_url,
+    create_presigned_url_for_access_copy,
 )
 from app.main.util.request_validation_utils import validate_request
 from app.main.util.result_formatting import post_process_opensearch_results
