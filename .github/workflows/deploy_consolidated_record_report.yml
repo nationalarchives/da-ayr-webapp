@@ -64,6 +64,12 @@ jobs:
             -f data_management/consolidated_record_report/Dockerfile \
             -t "$IMAGE" .
           curl --fail --silent --show-error -o wizcli https://downloads.wiz.io/v1/wizcli/latest/wizcli-linux-amd64
+          curl --fail --silent --show-error -o /tmp/wizcli-sha256 https://downloads.wiz.io/v1/wizcli/latest/wizcli-linux-amd64-sha256
+          curl --fail --silent --show-error -o /tmp/wizcli-sha256.sig https://downloads.wiz.io/v1/wizcli/latest/wizcli-linux-amd64-sha256.sig
+          curl --fail --silent --show-error -o /tmp/wizcli-public-key.asc https://downloads.wiz.io/wizcli/public_key.asc
+          gpg --import /tmp/wizcli-public-key.asc
+          gpg --verify /tmp/wizcli-sha256.sig /tmp/wizcli-sha256
+          echo "$(cat /tmp/wizcli-sha256) wizcli" | sha256sum --check
           chmod +x wizcli
           ./wizcli scan container-image --client-id "$WIZ_CLIENT_ID" --client-secret "$WIZ_CLIENT_SECRET" --project "$WIZ_PROJECT" "$IMAGE"
           docker push "$IMAGE"
