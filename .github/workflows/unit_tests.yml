@@ -96,6 +96,9 @@ jobs:
     - name: Run DRI to AYR Data Migration Tests
       run: make test-dri-to-ayr
 
+    - name: Run Consolidated Record Report Tests
+      run: bash data_management/consolidated_record_report/tests/run_report_e2e.sh
+
     - name: Copy OpenSearch Indexer coverage file from shared volume
       run: |
         cp ./test_results/opensearch_indexer_coverage.xml ./opensearch_indexer_coverage.xml || echo "OpenSearch Indexer coverage file not found"

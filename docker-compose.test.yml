@@ -1,3 +1,6 @@
+x-postgres-image: &postgres-image postgres@sha256:3a82e1f56c8f0f5616a11103ac3d47e632c3938698946a7ad26da0df1334744a
+x-rustfs-image: &rustfs-image rustfs/rustfs:1.0.0-rc.6@sha256:97171b3d72cd47dc81000f92ea84de25608bfc35a94c965501afaeb5d99f6035
+
 services:
   opensearch_indexer_tests:
     build:
@@ -104,7 +107,7 @@ services:
       - data_management/dri_to_ayr_data_migration/tests
 
   migration-rustfs:
-    image: rustfs/rustfs:1.0.0-rc.6@sha256:97171b3d72cd47dc81000f92ea84de25608bfc35a94c965501afaeb5d99f6035
+    image: *rustfs-image
     environment:
       RUSTFS_ACCESS_KEY: migration-test
       RUSTFS_SECRET_KEY: migration-test-secret # pragma: allowlist secret
@@ -120,7 +123,7 @@ services:
       start_period: 2s
 
   postgres:
-    image: postgres@sha256:3a82e1f56c8f0f5616a11103ac3d47e632c3938698946a7ad26da0df1334744a # postgres:18.0 with digest for immutability
+    image: *postgres-image
     environment:
       POSTGRES_USER: testuser
       POSTGRES_PASSWORD: testPass123 # pragma: allowlist secret
@@ -129,6 +132,97 @@ services:
       - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql
+
+  report-e2e:
+    profiles: [report]
+    build:
+      context: .
+      dockerfile: data_management/consolidated_record_report/tests/Dockerfile.report-e2e
+    working_dir: /workspace
+    volumes:
+      - .:/workspace:ro
+    environment:
+      AWS_ACCESS_KEY_ID: report-e2e
+      AWS_SECRET_ACCESS_KEY: report-e2e-local-only # pragma: allowlist secret
+      AWS_DEFAULT_REGION: eu-west-2
+      AWS_EC2_METADATA_DISABLED: "true"
+      AWS_SHARED_CREDENTIALS_FILE: /dev/null
+      AWS_CONFIG_FILE: /dev/null
+      PYTHONDONTWRITEBYTECODE: "1"
+      WEBAPP_POLICY_COMMIT: "0000000000000000000000000000000000000000"
+      PYTHONPATH: "/workspace:/workspace/data_management/consolidated_record_report"
+      REPORT_E2E_RUSTFS_URL: http://report-rustfs:9000
+      REPORT_E2E_OPENSEARCH_URL: https://report-opensearch:9200
+      REPORT_E2E_OPENSEARCH_USER: admin
+      REPORT_E2E_OPENSEARCH_PASSWORD: "LocalReport123!Password" # pragma: allowlist secret
+      REPORT_E2E_POSTGRES_HOST: report-postgres
+      REPORT_E2E_POSTGRES_DB: report_e2e
+      REPORT_E2E_POSTGRES_USER: report_e2e
+      REPORT_E2E_POSTGRES_PASSWORD: report-e2e-local-only # pragma: allowlist secret
+      REPORT_E2E_REPORT_USER: report_reader
+      REPORT_E2E_REPORT_PASSWORD: report-reader-local-only # pragma: allowlist secret
+    command:
+      - -p
+      - no:cacheprovider
+      - -q
+      - data_management/consolidated_record_report/tests/e2e/test_report_e2e.py
+      - data_management/consolidated_record_report/tests/test_consolidated_record_report.py
+      - data_management/consolidated_record_report/tests/test_report_record_availability.py
+    depends_on:
+      report-postgres:
+        condition: service_healthy
+      report-opensearch:
+        condition: service_healthy
+      report-rustfs:
+        condition: service_healthy
+
+  report-opensearch:
+    profiles: [report]
+    image: opensearchproject/opensearch:3.10.1@sha256:02358b2be62b268a404a54581184d027ac0dfa8f875be15fe4c4fa3f8884f464
+    environment:
+      discovery.type: single-node
+      bootstrap.memory_lock: "false"
+      OPENSEARCH_INITIAL_ADMIN_PASSWORD: "LocalReport123!Password" # pragma: allowlist secret
+      OPENSEARCH_JAVA_OPTS: "-Xms512m -Xmx512m"
+    tmpfs:
+      - /usr/share/opensearch/data:uid=1000,gid=1000,mode=0755
+    healthcheck:
+      test: ["CMD-SHELL", "curl -kfsS -u \"admin:$$OPENSEARCH_INITIAL_ADMIN_PASSWORD\" https://localhost:9200"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  report-postgres:
+    profiles: [report]
+    image: *postgres-image
+    environment:
+      POSTGRES_USER: report_e2e
+      POSTGRES_PASSWORD: report-e2e-local-only # pragma: allowlist secret
+      POSTGRES_DB: report_e2e
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U report_e2e -d report_e2e"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  report-rustfs:
+    profiles: [report]
+    image: *rustfs-image
+    environment:
+      RUSTFS_ACCESS_KEY: report-e2e
+      RUSTFS_SECRET_KEY: report-e2e-local-only # pragma: allowlist secret
+      RUSTFS_CONSOLE_ENABLE: "false"
+    tmpfs:
+      - /data:uid=10001,gid=10001,mode=0700
+    command: ["/data"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/health/ready"]
+      interval: 1s
+      timeout: 2s
+      retries: 30
+      start_period: 2s
 
 volumes:
   pgdata:
