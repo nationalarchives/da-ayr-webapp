@@ -1,4 +1,4 @@
-FROM public.ecr.aws/lambda/python:3.14@sha256:62bebb58b2aa4a2048c1ef2cc28fa0fa3e5178aa8abac5281da7b6e40e6f85c9
+FROM public.ecr.aws/lambda/python:3.14@sha256:e9595d00a62bddb54865e347d45c2f8b143e9729dfa1f35bb3b3d69c43450e14
 
 ARG AL2023_RELEASE=2023.12.20260928
 
