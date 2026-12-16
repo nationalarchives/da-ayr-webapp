@@ -403,7 +403,7 @@ class TestRecord:
         html = response.data.decode()
 
         soup = BeautifulSoup(html, "html.parser")
-        banner = soup.find("h2", string="Unable to display this record")
+        banner = soup.find("h2", string="We cannot display this file")
         assert banner is not None
 
     @mock_aws
@@ -435,7 +435,7 @@ class TestRecord:
         html = response.data.decode()
 
         soup = BeautifulSoup(html, "html.parser")
-        banner = soup.find("h2", string="Unable to display this record")
+        banner = soup.find("h2", string="We cannot display this file")
         assert banner is not None
 
     @mock_aws
@@ -464,7 +464,7 @@ class TestRecord:
         html = response.data.decode()
 
         soup = BeautifulSoup(html, "html.parser")
-        banner = soup.find("h2", string="Unable to display this record")
+        banner = soup.find("h2", string="We cannot display this file")
         assert banner is None
 
     @mock_aws
@@ -494,7 +494,7 @@ class TestRecord:
         html = response.data.decode()
 
         soup = BeautifulSoup(html, "html.parser")
-        banner = soup.find("h2", string="Unable to display this record")
+        banner = soup.find("h2", string="We cannot display this file")
         assert banner is not None
 
     @mock_aws
@@ -523,7 +523,7 @@ class TestRecord:
         html = response.data.decode()
 
         soup = BeautifulSoup(html, "html.parser")
-        banner = soup.find("h2", string="Unable to display this record")
+        banner = soup.find("h2", string="We cannot display this file")
         assert banner is None
 
     def test_record_standard_user_with_perms_can_download_record_without_citeable_reference(
