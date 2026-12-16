@@ -10,6 +10,7 @@ from werkzeug.exceptions import (
 
 from app.main.util.opensearch_execution import execute_search, setup_opensearch
 from app.main.util.search_utils import (
+    OPENSEARCH_MINIMUM_SHOULD_MATCH,
     build_dsl_search_query,
     build_search_results_query,
     build_should_clauses,
@@ -420,7 +421,7 @@ def test_build_dsl_search_query():
                         }
                     }
                 ],
-                "minimum_should_match": 1,
+                "minimum_should_match": OPENSEARCH_MINIMUM_SHOULD_MATCH,
                 "filter": [{"clause_1": "test_2"}],
             }
         },
@@ -436,6 +437,32 @@ def test_build_dsl_search_query():
         {"sort": "foobar"},
     )
     assert dsl_query == expected_base_dsl_search_query
+
+
+def test_build_dsl_search_query_groups_field_alternatives_per_term():
+    search_fields, _ = get_open_search_fields_to_search_on_and_sorting("all")
+    non_fuzzy_fields = [
+        field for field in search_fields if not is_fuzzy_field(field)
+    ]
+    fuzzy_fields = [field for field in search_fields if is_fuzzy_field(field)]
+
+    dsl_query = build_dsl_search_query(search_fields, [], [], ["gti"], [])
+    bool_query = dsl_query["query"]["bool"]
+    assert bool_query["minimum_should_match"] == (
+        OPENSEARCH_MINIMUM_SHOULD_MATCH
+    )
+    assert len(bool_query["should"]) == 1
+
+    term_group = bool_query["should"][0]["bool"]
+    assert term_group["minimum_should_match"] == 1
+    non_fuzzy_clause, fuzzy_clause = term_group["should"]
+    assert non_fuzzy_clause["multi_match"]["fields"] == non_fuzzy_fields
+    assert fuzzy_clause["multi_match"]["fields"] == fuzzy_fields
+
+    quoted_dsl_query = build_dsl_search_query(
+        search_fields, [], ["gti"], [], []
+    )
+    assert quoted_dsl_query["query"]["bool"]["minimum_should_match"] == 1
 
 
 @pytest.mark.parametrize("search_area", ["metadata", "record"])
@@ -563,32 +590,39 @@ def test_build_search_results_query_with_transferring_body_filter():
                         }
                     },
                     {
-                        "multi_match": {
-                            "query": "fuzzy",
-                            "fields": [
-                                "closure_start_date",
-                                "end_date",
-                                "date_last_modified",
-                                "citeable_reference",
-                                "series_name",
-                                "consignment_reference",
+                        "bool": {
+                            "should": [
+                                {
+                                    "multi_match": {
+                                        "query": "fuzzy",
+                                        "fields": [
+                                            "closure_start_date",
+                                            "end_date",
+                                            "date_last_modified",
+                                            "citeable_reference",
+                                            "series_name",
+                                            "consignment_reference",
+                                        ],
+                                        "type": "phrase",
+                                        "lenient": True,
+                                    }
+                                },
+                                {
+                                    "multi_match": {
+                                        "query": "fuzzy",
+                                        "fields": [
+                                            "file_name",
+                                            "description",
+                                            "foi_exemption_code",
+                                            "content",
+                                        ],
+                                        "fuzziness": "AUTO",
+                                        "lenient": True,
+                                        "operator": "AND",
+                                    }
+                                },
                             ],
-                            "type": "phrase",
-                            "lenient": True,
-                        }
-                    },
-                    {
-                        "multi_match": {
-                            "query": "fuzzy",
-                            "fields": [
-                                "file_name",
-                                "description",
-                                "foi_exemption_code",
-                                "content",
-                            ],
-                            "fuzziness": "AUTO",
-                            "lenient": True,
-                            "operator": "AND",
+                            "minimum_should_match": 1,
                         }
                     },
                 ],
@@ -796,20 +830,30 @@ def test_is_fuzzy_field_unknown_fields(field):
             ["test"],
             [
                 {
-                    "multi_match": {
-                        "query": "test",
-                        "fields": ["closure_start_date", "citeable_reference"],
-                        "type": "phrase",
-                        "lenient": True,
-                    }
-                },
-                {
-                    "multi_match": {
-                        "query": "test",
-                        "fields": ["file_name", "description"],
-                        "fuzziness": "AUTO",
-                        "operator": "AND",
-                        "lenient": True,
+                    "bool": {
+                        "should": [
+                            {
+                                "multi_match": {
+                                    "query": "test",
+                                    "fields": [
+                                        "closure_start_date",
+                                        "citeable_reference",
+                                    ],
+                                    "type": "phrase",
+                                    "lenient": True,
+                                }
+                            },
+                            {
+                                "multi_match": {
+                                    "query": "test",
+                                    "fields": ["file_name", "description"],
+                                    "fuzziness": "AUTO",
+                                    "operator": "AND",
+                                    "lenient": True,
+                                }
+                            },
+                        ],
+                        "minimum_should_match": 1,
                     }
                 },
             ],
@@ -865,37 +909,51 @@ def test_is_fuzzy_field_unknown_fields(field):
                     }
                 },
                 {
-                    "multi_match": {
-                        "query": "fuzzy",
-                        "fields": ["closure_start_date"],
-                        "type": "phrase",
-                        "lenient": True,
+                    "bool": {
+                        "should": [
+                            {
+                                "multi_match": {
+                                    "query": "fuzzy",
+                                    "fields": ["closure_start_date"],
+                                    "type": "phrase",
+                                    "lenient": True,
+                                }
+                            },
+                            {
+                                "multi_match": {
+                                    "query": "fuzzy",
+                                    "fields": ["file_name", "content"],
+                                    "fuzziness": "AUTO",
+                                    "operator": "AND",
+                                    "lenient": True,
+                                }
+                            },
+                        ],
+                        "minimum_should_match": 1,
                     }
                 },
                 {
-                    "multi_match": {
-                        "query": "fuzzy",
-                        "fields": ["file_name", "content"],
-                        "fuzziness": "AUTO",
-                        "operator": "AND",
-                        "lenient": True,
-                    }
-                },
-                {
-                    "multi_match": {
-                        "query": "term",
-                        "fields": ["closure_start_date"],
-                        "type": "phrase",
-                        "lenient": True,
-                    }
-                },
-                {
-                    "multi_match": {
-                        "query": "term",
-                        "fields": ["file_name", "content"],
-                        "fuzziness": "AUTO",
-                        "operator": "AND",
-                        "lenient": True,
+                    "bool": {
+                        "should": [
+                            {
+                                "multi_match": {
+                                    "query": "term",
+                                    "fields": ["closure_start_date"],
+                                    "type": "phrase",
+                                    "lenient": True,
+                                }
+                            },
+                            {
+                                "multi_match": {
+                                    "query": "term",
+                                    "fields": ["file_name", "content"],
+                                    "fuzziness": "AUTO",
+                                    "operator": "AND",
+                                    "lenient": True,
+                                }
+                            },
+                        ],
+                        "minimum_should_match": 1,
                     }
                 },
             ],
@@ -907,20 +965,30 @@ def test_is_fuzzy_field_unknown_fields(field):
             ["test"],
             [
                 {
-                    "multi_match": {
-                        "query": "test",
-                        "fields": ["closure_start_date^1"],
-                        "type": "phrase",
-                        "lenient": True,
-                    }
-                },
-                {
-                    "multi_match": {
-                        "query": "test",
-                        "fields": ["file_name^2", "description^3"],
-                        "fuzziness": "AUTO",
-                        "operator": "AND",
-                        "lenient": True,
+                    "bool": {
+                        "should": [
+                            {
+                                "multi_match": {
+                                    "query": "test",
+                                    "fields": ["closure_start_date^1"],
+                                    "type": "phrase",
+                                    "lenient": True,
+                                }
+                            },
+                            {
+                                "multi_match": {
+                                    "query": "test",
+                                    "fields": [
+                                        "file_name^2",
+                                        "description^3",
+                                    ],
+                                    "fuzziness": "AUTO",
+                                    "operator": "AND",
+                                    "lenient": True,
+                                }
+                            },
+                        ],
+                        "minimum_should_match": 1,
                     }
                 },
             ],
@@ -994,20 +1062,27 @@ def test_is_fuzzy_field_unknown_fields(field):
             ["report.pdf"],
             [
                 {
-                    "multi_match": {
-                        "query": "report.pdf",
-                        "fields": ["closure_start_date"],
-                        "type": "phrase",
-                        "lenient": True,
-                    }
-                },
-                {
-                    "multi_match": {
-                        "query": "report.pdf",
-                        "fields": ["file_name"],
-                        "fuzziness": "AUTO",
-                        "operator": "AND",
-                        "lenient": True,
+                    "bool": {
+                        "should": [
+                            {
+                                "multi_match": {
+                                    "query": "report.pdf",
+                                    "fields": ["closure_start_date"],
+                                    "type": "phrase",
+                                    "lenient": True,
+                                }
+                            },
+                            {
+                                "multi_match": {
+                                    "query": "report.pdf",
+                                    "fields": ["file_name"],
+                                    "fuzziness": "AUTO",
+                                    "operator": "AND",
+                                    "lenient": True,
+                                }
+                            },
+                        ],
+                        "minimum_should_match": 1,
                     }
                 },
             ],
