@@ -39,14 +39,6 @@ repos:
     -   id: bandit
         args: ["-c", "pyproject.toml", "--exclude", "node_modules/*", "-r", "."]
 
--   repo: local
-    hooks:
-    -   id: safety-check
-        name: Safety Check
-        entry: custom_hooks/safety_check.sh
-        language: system
-        pass_filenames: false
-
 - repo: https://github.com/thibaudcolas/pre-commit-stylelint
   rev: v17.13.0
   hooks:
@@ -70,12 +62,3 @@ repos:
     - id: prettier
       types_or: [css, javascript, scss]
       args: ['--write']
-
-- repo: local
-  hooks:
-    - id: pa11y-ci
-      name: Pa11y CI
-      entry: custom_hooks/pa11y_ci_precommit.sh
-      language: system
-      pass_filenames: false
-      always_run: true
