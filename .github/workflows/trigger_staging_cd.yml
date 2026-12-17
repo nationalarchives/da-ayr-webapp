@@ -41,7 +41,7 @@ jobs:
           persist-credentials: false
 
       - name: Send Slack notification
-        uses: ./.github/actions/slack-failed-workflow-notification
+        uses: $/.github/actions/slack-failed-workflow-notification
         with:
           slack_webhook_url: ${{ secrets.SLACK_WEBHOOK_URL }}
           workflow_name: ${{ github.workflow }}
