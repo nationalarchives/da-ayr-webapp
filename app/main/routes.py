@@ -84,15 +84,17 @@ from app.main.util.schemas import (
     SearchResultsRequestSchema,
     SearchWithinRequestSchema,
 )
-from app.main.util.search_utils import (
+from app.main.util.opensearch_execution import (
     BROWSE_INDEX,
     MAX_OPEN_SEARCH_RESULTS,
+    execute_search,
+    setup_opensearch,
+)
+from app.main.util.search_utils import (
     build_browse_records_search_query,
     build_search_results_query,
-    execute_search,
     extract_search_terms,
     get_open_search_fields_to_search_on_and_sorting,
-    setup_opensearch,
 )
 from configs.base_config import CONVERTIBLE_PUIDS
 
