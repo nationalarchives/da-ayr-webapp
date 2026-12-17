@@ -8,6 +8,7 @@ from werkzeug.exceptions import (
     NotFound,
 )
 
+from app.main.util.opensearch_execution import execute_search, setup_opensearch
 from app.main.util.search_utils import (
     build_dsl_search_query,
     build_search_results_query,
@@ -19,7 +20,6 @@ from app.main.util.search_utils import (
     get_pagination_info,
     is_fuzzy_field,
 )
-from app.main.util.opensearch_execution import execute_search, setup_opensearch
 
 fields_all = [
     "file_name^1",

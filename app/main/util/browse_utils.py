@@ -1,7 +1,10 @@
 from flask import abort
 
 from app.main.authorize.ayr_user import AYRUser
-from app.main.util.opensearch_execution import BROWSE_INDEX, execute_search_query
+from app.main.util.opensearch_execution import (
+      BROWSE_INDEX,
+      execute_search_query,
+)
 
 
 def get_accessible_body_names(ayr_user: AYRUser):
