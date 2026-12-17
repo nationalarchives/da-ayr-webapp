@@ -11,6 +11,7 @@ from app.main.util.pagination import calculate_total_pages, get_pagination
 
 BROWSE_INDEX = "documents"
 MAX_OPEN_SEARCH_RESULTS = 10_000
+OPENSEARCH_MINIMUM_SHOULD_MATCH = "-25%"
 
 OPENSEARCH_FIELD_NAME_MAP = {
     "file_name": {"display_name": "File name", "allow_fuzzy": True},
@@ -272,9 +273,11 @@ def build_should_clauses(search_fields, quoted_phrases, single_terms):
 
     # For each single term, add a multi_match clause
     for term in single_terms:
+        term_clauses = []
+
         if non_fuzzy_fields:
             # if there are non-fuzzy fields, add a phrase match for them
-            should_clauses.append(
+            term_clauses.append(
                 {
                     "multi_match": {
                         "query": term,
@@ -287,7 +290,7 @@ def build_should_clauses(search_fields, quoted_phrases, single_terms):
 
         if fuzzy_fields:
             # if there are fuzzy fields, add a fuzzy match for them
-            should_clauses.append(
+            term_clauses.append(
                 {
                     "multi_match": {
                         "query": term,
@@ -295,6 +298,18 @@ def build_should_clauses(search_fields, quoted_phrases, single_terms):
                         "fuzziness": "AUTO",
                         "operator": "AND",
                         "lenient": True,
+                    }
+                }
+            )
+
+        if len(term_clauses) == 1:
+            should_clauses.append(term_clauses[0])
+        elif term_clauses:
+            should_clauses.append(
+                {
+                    "bool": {
+                        "should": term_clauses,
+                        "minimum_should_match": 1,
                     }
                 }
             )
@@ -313,12 +328,17 @@ def build_dsl_search_query(
     should_clauses = build_should_clauses(
         search_fields, quoted_phrases, single_terms
     )
+    minimum_should_match = (  # Quoted searches need one clause; unquoted-only use the threshold.
+        OPENSEARCH_MINIMUM_SHOULD_MATCH
+        if single_terms and not quoted_phrases
+        else 1
+    )
 
     query_structure = {
         "query": {
             "bool": {
                 "should": should_clauses,
-                "minimum_should_match": 1,  # Require at least one should clause to match
+                "minimum_should_match": minimum_should_match,
                 "filter": filter_clauses,  # Keep transferring_body_id as non-scoring filter
             }
         },
