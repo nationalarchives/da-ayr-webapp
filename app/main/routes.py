@@ -90,7 +90,6 @@ from app.main.util.schemas import (
     SearchResultsRequestSchema,
     SearchWithinRequestSchema,
 )
-
 from app.main.util.search_utils import (
     build_browse_records_search_query,
     build_search_results_query,
