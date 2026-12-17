@@ -1,6 +1,7 @@
 import re
 import urllib.parse
 from datetime import date, timedelta
+
 from app.main.util.closure_status import closure_types_for_record_status
 from app.main.util.pagination import calculate_total_pages, get_pagination
 
