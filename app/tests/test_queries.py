@@ -212,3 +212,77 @@ class TestGetFileMetadata:
         result = get_file_metadata(file_id=file.FileId)
         # Should use end_date (15/06/2023) over date_last_modified (10/01/2023)
         assert result["date_of_record"] == "15/06/2023"
+
+    def test_get_file_metadata_uses_maximum_repeated_property_value(
+        self, client: FlaskClient, record_files
+    ):
+        """
+        Given a file with multiple values for the same metadata property,
+        When get_file_metadata is called,
+        Then the pivoted property returns the maximum value.
+        """
+        file = record_files[0]["file_object"]
+        FileMetadataFactory(
+            file=file,
+            PropertyName="description",
+            Value="First description",
+        )
+        FileMetadataFactory(
+            file=file,
+            PropertyName="description",
+            Value="Second description",
+        )
+
+        result = get_file_metadata(file_id=file.FileId)
+
+        assert result["description"] == "Second description"
+
+    def test_get_file_metadata_uses_maximum_repeated_closure_start_date(
+        self, client: FlaskClient, record_files
+    ):
+        """
+        Given a file with multiple closure start dates,
+        When get_file_metadata is called,
+        Then the pivoted closure_start_date uses the latest date.
+        """
+        file = record_files[0]["file_object"]
+        FileMetadataFactory(
+            file=file,
+            PropertyName="closure_start_date",
+            Value="2023-01-15",
+        )
+        FileMetadataFactory(
+            file=file,
+            PropertyName="closure_start_date",
+            Value="2024-06-20",
+        )
+
+        result = get_file_metadata(file_id=file.FileId)
+
+        assert result["closure_start_date"] == "20/06/2024"
+
+    def test_get_file_metadata_does_not_return_metadata_from_another_file(
+        self, client: FlaskClient, record_files
+    ):
+        """
+        Given metadata belonging to a different file,
+        When get_file_metadata is called for a file without that property,
+        Then the metadata is not leaked into the result.
+        """
+        from app.tests.factories import FileFactory
+
+        file = FileFactory(
+            consignment=record_files[0]["file_object"].consignment,
+            FileName="test_metadata_isolation.txt",
+            FileType="file",
+        )
+        other_file = record_files[1]["file_object"]
+        FileMetadataFactory(
+            file=other_file,
+            PropertyName="restrictions_on_use",
+            Value="Metadata for another file",
+        )
+
+        result = get_file_metadata(file_id=file.FileId)
+
+        assert result["restrictions_on_use"] is None

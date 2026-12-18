@@ -29,13 +29,11 @@ def _get_file_metadata_query(file_id: uuid.UUID):
         File.FilePath.label("file_path"),
         File.FileReference.label("file_reference"),
         File.CiteableReference.label("citeable_reference"),
-        # Changed: each max(case(...)) expression now comes from the helper
         _pivot_metadata("former_reference_department", "former_reference"),
         _pivot_metadata("title_alternate", "alternative_title"),
         _pivot_metadata("description"),
         _pivot_metadata("description_alternate", "alternative_description"),
         File.ClosureType.label("closure_type"),
-        # The date cast happens inside the case, before max is applied
         _pivot_metadata("closure_start_date", cast_to=DATE),
         _pivot_metadata("closure_period"),
         File.OpeningDate.label("opening_date"),
