@@ -47,6 +47,12 @@ from app.main.util.filter_sort_builder import (
     build_filters,
     build_sorting_orders,
 )
+from app.main.util.opensearch_execution import (
+    BROWSE_INDEX,
+    MAX_OPEN_SEARCH_RESULTS,
+    execute_search,
+    setup_opensearch,
+)
 from app.main.util.page_utils import (
     get_page_and_per_page,
     redirect_if_page_invalid,
@@ -87,14 +93,10 @@ from app.main.util.schemas import (
     SearchWithinRequestSchema,
 )
 from app.main.util.search_utils import (
-    BROWSE_INDEX,
-    MAX_OPEN_SEARCH_RESULTS,
     build_browse_records_search_query,
     build_search_results_query,
-    execute_search,
     extract_search_terms,
     get_open_search_fields_to_search_on_and_sorting,
-    setup_opensearch,
 )
 from configs.base_config import CONVERTIBLE_PUIDS
 

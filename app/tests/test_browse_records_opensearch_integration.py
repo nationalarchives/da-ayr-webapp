@@ -11,10 +11,8 @@ from app.main.util.browse_utils import (
     get_autofill_options_rows_from_opensearch,
     get_transferring_body_options_from_opensearch,
 )
-from app.main.util.search_utils import (
-    build_browse_records_search_query,
-    execute_search,
-)
+from app.main.util.opensearch_execution import execute_search
+from app.main.util.search_utils import build_browse_records_search_query
 
 
 def _text_with_keyword():

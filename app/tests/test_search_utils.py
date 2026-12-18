@@ -8,18 +8,17 @@ from werkzeug.exceptions import (
     NotFound,
 )
 
+from app.main.util.opensearch_execution import execute_search, setup_opensearch
 from app.main.util.search_utils import (
     build_dsl_search_query,
     build_search_results_query,
     build_should_clauses,
-    execute_search,
     extract_search_terms,
     get_all_fields_excluding,
     get_filtered_list,
     get_open_search_fields_to_search_on_and_sorting,
     get_pagination_info,
     is_fuzzy_field,
-    setup_opensearch,
 )
 
 fields_all = [
@@ -204,7 +203,7 @@ def test_setup_opensearch(app):
     assert client.transport.kwargs.get("ca_certs") == "test/path/to/certs"
 
 
-@patch("app.main.util.search_utils.OpenSearch")
+@patch("app.main.util.opensearch_execution.OpenSearch")
 def test_execute_search(mock_open_search, app):
     dsl_query = {"query": {"match_all": {}}}
     response = {
@@ -227,7 +226,7 @@ def test_execute_search(mock_open_search, app):
 
 
 @pytest.mark.parametrize("hits", [[], [{"_id": "partial-result"}]])
-@patch("app.main.util.search_utils.OpenSearch")
+@patch("app.main.util.opensearch_execution.OpenSearch")
 def test_execute_search_rejects_shard_failures(
     mock_open_search, hits, app, caplog
 ):
@@ -255,7 +254,7 @@ def test_execute_search_rejects_shard_failures(
     assert "Highlighting analysis limit exceeded" in caplog.text
 
 
-@patch("app.main.util.search_utils.OpenSearch")
+@patch("app.main.util.opensearch_execution.OpenSearch")
 def test_execute_search_rejects_timed_out_response(
     mock_open_search, app, caplog
 ):
@@ -286,7 +285,7 @@ def test_execute_search_rejects_timed_out_response(
         ),
     ],
 )
-@patch("app.main.util.search_utils.OpenSearch")
+@patch("app.main.util.opensearch_execution.OpenSearch")
 def test_execute_search_logs_request_errors(
     mock_open_search, error, expected_exception, expected_log, app, caplog
 ):
@@ -386,7 +385,7 @@ def test_get_filtered_list(to_filter, filter, expected):
     assert get_filtered_list(to_filter, filter) == expected
 
 
-@patch("app.main.util.search_utils.OpenSearch")
+@patch("app.main.util.opensearch_execution.OpenSearch")
 def test_get_all_fields_excluding(mock_open_search):
     mock_open_search.indices.get_mapping.return_value = {
         "documents": {
