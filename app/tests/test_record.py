@@ -817,15 +817,15 @@ class TestRecord:
                 ("Related material", metadata_by_key["related_material"].Value),
                 (
                     "Restrictions on use",
-                    metadata_by_key["restrictions_on_use"].Value,
+                    (
+                        f"Copyright: {metadata_by_key['rights_copyright'].Value}."
+                        f"{metadata_by_key['restrictions_on_use'].Value}."
+                        f"{metadata_by_key['copyright_details'].Value}."
+                    ),
                 ),
                 ("Note", metadata_by_key["note"].Value),
                 ("Held by", metadata_by_key["held_by"].Value),
                 ("Legal status", metadata_by_key["legal_status"].Value),
-                (
-                    "Rights copyright",
-                    metadata_by_key["rights_copyright"].Value,
-                ),
                 ("Language", metadata_by_key["language"].Value),
             ],
         )
@@ -995,15 +995,15 @@ class TestRecord:
                 ("Related material", metadata_by_key["related_material"].Value),
                 (
                     "Restrictions on use",
-                    metadata_by_key["restrictions_on_use"].Value,
+                    (
+                        f"Copyright: {metadata_by_key['rights_copyright'].Value}."
+                        f"{metadata_by_key['restrictions_on_use'].Value}."
+                        f"{metadata_by_key['copyright_details'].Value}."
+                    ),
                 ),
                 ("Note", metadata_by_key["note"].Value),
                 ("Held by", metadata_by_key["held_by"].Value),
                 ("Legal status", metadata_by_key["legal_status"].Value),
-                (
-                    "Rights copyright",
-                    metadata_by_key["rights_copyright"].Value,
-                ),
                 ("Language", metadata_by_key["language"].Value),
             ],
         )
@@ -1104,15 +1104,15 @@ class TestRecord:
                 ("Related material", metadata_by_key["related_material"].Value),
                 (
                     "Restrictions on use",
-                    metadata_by_key["restrictions_on_use"].Value,
+                    (
+                        f"Copyright: {metadata_by_key['rights_copyright'].Value}."
+                        f"{metadata_by_key['restrictions_on_use'].Value}."
+                        f"{metadata_by_key['copyright_details'].Value}."
+                    ),
                 ),
                 ("Note", metadata_by_key["note"].Value),
                 ("Held by", metadata_by_key["held_by"].Value),
                 ("Legal status", metadata_by_key["legal_status"].Value),
-                (
-                    "Rights copyright",
-                    metadata_by_key["rights_copyright"].Value,
-                ),
                 ("Language", metadata_by_key["language"].Value),
             ],
         )
@@ -1195,7 +1195,6 @@ class TestRecord:
                 "Note",
                 "Held by",
                 "Legal status",
-                "Rights copyright",
                 "Language",
             ],
         )
