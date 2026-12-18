@@ -256,14 +256,14 @@ def build_should_clauses(search_fields, quoted_phrases, single_terms):
 
     should_clauses = []
 
-    # For each quoted phrase, add a multi_match phrase clause for non-fuzzy fields
+    # Quoted phrases are exact, so search all selected fields without fuzziness.
     for phrase in quoted_phrases:
-        if non_fuzzy_fields:
+        if search_fields:
             should_clauses.append(
                 {
                     "multi_match": {
                         "query": phrase,
-                        "fields": "*",
+                        "fields": search_fields,
                         "type": "phrase",
                         "lenient": True,
                     }
@@ -314,14 +314,20 @@ def build_dsl_search_query(
         search_fields, quoted_phrases, single_terms
     )
 
-    query_structure = {
-        "query": {
+    query = (
+        {
             "bool": {
                 "should": should_clauses,
-                "minimum_should_match": 1,  # Require at least one should clause to match
-                "filter": filter_clauses,  # Keep transferring_body_id as non-scoring filter
+                "minimum_should_match": 1,
+                "filter": filter_clauses,
             }
-        },
+        }
+        if should_clauses
+        else {"match_none": {}}
+    )
+
+    query_structure = {
+        "query": query,
         "sort": sorting,
         "_source": {"excludes": ["content"]},
     }

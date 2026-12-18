@@ -439,6 +439,40 @@ def test_build_dsl_search_query():
     assert dsl_query == expected_base_dsl_search_query
 
 
+@pytest.mark.parametrize("search_area", ["metadata", "record"])
+def test_quoted_phrase_only_searches_selected_fields(search_area):
+    search_fields, _ = get_open_search_fields_to_search_on_and_sorting(
+        search_area
+    )
+
+    should_clauses = build_should_clauses(search_fields, ["titanium"], [])
+
+    assert should_clauses == [
+        {
+            "multi_match": {
+                "query": "titanium",
+                "fields": search_fields,
+                "type": "phrase",
+                "lenient": True,
+            }
+        }
+    ]
+
+
+def test_build_dsl_search_query_matches_none_when_no_terms():
+    quoted_phrases, single_terms = extract_search_terms("+++")
+
+    dsl_query = build_dsl_search_query(
+        ["file_name", "content"],
+        [],
+        quoted_phrases,
+        single_terms,
+        [],
+    )
+
+    assert dsl_query["query"] == {"match_none": {}}
+
+
 def test_build_dsl_search_query_and_non_fuzzy_fuzzy_search():
     query = '"non_fuzzy"+fuzzy+search'
     search_fields = ["field_1"]
@@ -452,7 +486,7 @@ def test_build_dsl_search_query_and_non_fuzzy_fuzzy_search():
                     {
                         "multi_match": {
                             "query": "non_fuzzy",
-                            "fields": "*",
+                            "fields": ["field_1"],
                             "type": "phrase",
                             "lenient": True,
                         }
@@ -524,7 +558,7 @@ def test_build_search_results_query_with_transferring_body_filter():
                     {
                         "multi_match": {
                             "query": "non_fuzzy",
-                            "fields": "*",
+                            "fields": search_fields,
                             "type": "phrase",
                             "lenient": True,
                         }
@@ -790,7 +824,11 @@ def test_is_fuzzy_field_unknown_fields(field):
                 {
                     "multi_match": {
                         "query": "exact phrase",
-                        "fields": "*",
+                        "fields": [
+                            "file_name",
+                            "description",
+                            "closure_start_date",
+                        ],
                         "type": "phrase",
                         "lenient": True,
                     }
@@ -798,7 +836,11 @@ def test_is_fuzzy_field_unknown_fields(field):
                 {
                     "multi_match": {
                         "query": "another phrase",
-                        "fields": "*",
+                        "fields": [
+                            "file_name",
+                            "description",
+                            "closure_start_date",
+                        ],
                         "type": "phrase",
                         "lenient": True,
                     }
@@ -814,7 +856,11 @@ def test_is_fuzzy_field_unknown_fields(field):
                 {
                     "multi_match": {
                         "query": "exact phrase",
-                        "fields": "*",
+                        "fields": [
+                            "file_name",
+                            "closure_start_date",
+                            "content",
+                        ],
                         "type": "phrase",
                         "lenient": True,
                     }
@@ -903,7 +949,7 @@ def test_is_fuzzy_field_unknown_fields(field):
                 {
                     "multi_match": {
                         "query": "exact phrase",
-                        "fields": "*",
+                        "fields": ["closure_start_date", "end_date"],
                         "type": "phrase",
                         "lenient": True,
                     }
