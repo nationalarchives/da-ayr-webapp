@@ -906,6 +906,7 @@ class TestRecord:
             "held_by": ("held_by", "The National Archives, Kew"),
             "legal_status": ("legal_status", "Public record(s)"),
             "rights_copyright": ("rights_copyright", "Crown copyright"),
+            "copyright_details": ("copyright_details", "Some copyright detail"),
             "language": ("language", "English"),
         }
         metadata_by_key = {
@@ -949,7 +950,7 @@ class TestRecord:
                     assert dd is not None and value_text in dd.get_text(
                         strip=True
                     )
-                    if key_text == "Status":
+                    if key_text in ("Status", "Restrictions on use"):
                         return
                     if len(value_text) > 45:
                         span = row.find(
@@ -1000,16 +1001,18 @@ class TestRecord:
         assert_summary_row(
             "Related material", metadata_by_key["related_material"].Value
         )
-        assert_summary_row(
-            "Restrictions on use", metadata_by_key["restrictions_on_use"].Value
-        )
         assert_summary_row("Note", metadata_by_key["note"].Value)
         assert_summary_row("Held by", metadata_by_key["held_by"].Value)
         assert_summary_row(
             "Legal status", metadata_by_key["legal_status"].Value
         )
         assert_summary_row(
-            "Rights copyright", metadata_by_key["rights_copyright"].Value
+            "Restrictions on use",
+            (
+                f"Copyright: {metadata_by_key['rights_copyright'].Value}."
+                f"{metadata_by_key['restrictions_on_use'].Value}."
+                f"{metadata_by_key['copyright_details'].Value}."
+            ),
         )
         assert_summary_row("Language", metadata_by_key["language"].Value)
 
@@ -1048,6 +1051,7 @@ class TestRecord:
             "held_by": ("held_by", "The National Archives, Kew"),
             "legal_status": ("legal_status", "Public record(s)"),
             "rights_copyright": ("rights_copyright", "Crown copyright"),
+            "copyright_details": ("copyright_details", "Some copyright detail"),
             "language": ("language", "English"),
         }
         metadata_by_key = {
@@ -1089,7 +1093,7 @@ class TestRecord:
                     )
                     last_found_index = current_index
 
-                    if key_text == "Status":
+                    if key_text in ("Status", "Restrictions on use"):
                         return
                     assert dd is not None and value_text in dd.get_text(
                         strip=True
@@ -1143,16 +1147,18 @@ class TestRecord:
         assert_summary_row(
             "Related material", metadata_by_key["related_material"].Value
         )
-        assert_summary_row(
-            "Restrictions on use", metadata_by_key["restrictions_on_use"].Value
-        )
         assert_summary_row("Note", metadata_by_key["note"].Value)
         assert_summary_row("Held by", metadata_by_key["held_by"].Value)
         assert_summary_row(
             "Legal status", metadata_by_key["legal_status"].Value
         )
         assert_summary_row(
-            "Rights copyright", metadata_by_key["rights_copyright"].Value
+            "Restrictions on use",
+            (
+                f"Copyright: {metadata_by_key['rights_copyright'].Value}."
+                f"{metadata_by_key['restrictions_on_use'].Value}."
+                f"{metadata_by_key['copyright_details'].Value}."
+            ),
         )
         assert_summary_row("Language", metadata_by_key["language"].Value)
 
@@ -1191,6 +1197,7 @@ class TestRecord:
             "held_by": ("held_by", "The National Archives, Kew"),
             "legal_status": ("legal_status", "Public record(s)"),
             "rights_copyright": ("rights_copyright", "Crown copyright"),
+            "copyright_details": ("copyright_details", "Some copyright detail"),
             "language": ("language", "English"),
         }
         for prop, value in metadata_values.values():
@@ -1244,11 +1251,10 @@ class TestRecord:
             "Former reference",
             "Translated file name",
             "Related material",
-            "Restrictions on use",
             "Note",
             "Held by",
             "Legal status",
-            "Rights copyright",
+            "Restrictions on use",
             "Language",
         ]
         for field in expected_fields:

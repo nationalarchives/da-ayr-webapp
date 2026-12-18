@@ -116,6 +116,15 @@ def _get_file_metadata_query(file_id: uuid.UUID):
         func.max(
             db.case(
                 (
+                    FileMetadata.PropertyName == "copyright_details",
+                    FileMetadata.Value,
+                ),
+                else_=None,
+            ),
+        ).label("copyright_details"),
+        func.max(
+            db.case(
+                (
                     FileMetadata.PropertyName == "note",
                     FileMetadata.Value,
                 ),
@@ -226,6 +235,7 @@ def _get_file_metadata_query(file_id: uuid.UUID):
             sub_query.c.description_physical,
             sub_query.c.related_material,
             sub_query.c.restrictions_on_use,
+            sub_query.c.copyright_details,
             sub_query.c.note,
             sub_query.c.held_by,
             sub_query.c.legal_status,
