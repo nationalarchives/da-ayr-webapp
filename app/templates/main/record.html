@@ -20,11 +20,14 @@
             "File reference": record['file_reference'],
             "Former reference": record['former_reference'],
             "Related material": record['related_material'],
-            "Restrictions on use": record['restrictions_on_use'],
             "Note": record['note'],
             "Held by": record['held_by'],
             "Legal status": record['legal_status'],
-            "Rights copyright": record['rights_copyright'],
+            "Restrictions on use": [
+                "Copyright: " ~ (record['rights_copyright'] | string),
+                record['restrictions_on_use'] | string,
+                record['copyright_details'] | string
+            ],
             "Language": record['language']
         } %}
 {% else %}
@@ -43,11 +46,14 @@
             "File reference": record['file_reference'],
             "Former reference": record['former_reference'],
             "Related material": record['related_material'],
-            "Restrictions on use": record['restrictions_on_use'],
             "Note": record['note'],
             "Held by": record['held_by'],
             "Legal status": record['legal_status'],
-            "Rights copyright": record['rights_copyright'],
+            "Restrictions on use": [
+                "Copyright: " ~ (record['rights_copyright'] | string),
+                record['restrictions_on_use'] | string,
+                record['copyright_details'] | string
+            ],
             "Language": record['language']
         } %}
 {% endif %}

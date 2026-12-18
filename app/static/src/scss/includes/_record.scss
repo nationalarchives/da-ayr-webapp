@@ -135,6 +135,23 @@
     font-size: 1rem;
     text-align: left;
     word-break: break-all;
+
+    &-restrictions {
+      font-size: 1rem;
+      word-break: normal;
+      overflow-wrap: normal;
+    }
+
+    &-restrictions-line {
+      margin-bottom: 0.5rem;
+
+      font-size: inherit;
+      word-break: normal;
+
+      &:last-of-type {
+        margin-bottom: 0;
+      }
+    }
   }
 
   /* TNA DESIGNER HAS ASKED THAT WE LEAVE THIS STYLE COMMENTED OUT FOR FUTURE USE */

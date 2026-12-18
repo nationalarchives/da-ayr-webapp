@@ -23,6 +23,18 @@
                                             {% if list_items.get("Closure start date") and list_items.get('opening_date') %}
                                                 <p class="ayr-opening-date">Record opening date {{ list_items.get('opening_date') }}</p>
                                             {% endif %}
+                                        {% elif key == "Restrictions on use" %}
+                                            {% set raw_lines = value if value is sequence and value is not string else (value | string).splitlines() %}
+                                            <div class="govuk-summary-list__value--record-restrictions">
+                                                {% for line in raw_lines %}
+                                                    {% set cleaned = line | string | trim %}
+                                                    {% if cleaned %}
+                                                        <div class="govuk-summary-list__value--record-restrictions-line">
+                                                            {{ cleaned if cleaned.endswith(".") else cleaned ~ "." }}
+                                                        </div>
+                                                    {% endif %}
+                                                {% endfor %}
+                                            </div>
                                         {% else %}
                                             {{ value }}
                                         {% endif %}
