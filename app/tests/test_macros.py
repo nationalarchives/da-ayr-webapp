@@ -89,6 +89,16 @@ class TestBanners:
         )
         assert actual_message == expected_message.rstrip(".")
 
+        link_tag = alert_banner.find(
+            "a", class_="govuk-link govuk-link--no-visited-state"
+        )
+        if link_text and link_href:
+            assert link_tag is not None
+            assert link_tag.get_text(strip=True) == link_text
+            assert link_tag["href"] == link_href
+        else:
+            assert link_tag is None
+
     @pytest.mark.parametrize(
         "heading, link_text, link_href, expected_heading, expected_link_text, expected_link_href",
         [

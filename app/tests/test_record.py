@@ -406,6 +406,21 @@ class TestRecord:
         banner = soup.find("h2", string="We cannot display this file")
         assert banner is not None
 
+        link_tag = soup.select_one(
+            ".ayr-alert-banner a.govuk-link--no-visited-state"
+        )
+        assert link_tag is not None
+        assert (
+            link_tag.get_text(strip=True)
+            == "digitalarchivingaccess@nationalarchives.gov.uk"
+        )
+        href = link_tag["href"]
+        assert href.startswith(
+            "mailto:digitalarchivingaccess@nationalarchives.gov.uk?"
+        )
+        assert "subject=" in href
+        assert "body=" in href
+
     @mock_aws
     def test_record_record_alert_banner_is_visible_when_unsupported_file_extension_no_ffid_metadata(
         self, app, client: FlaskClient, mock_standard_user

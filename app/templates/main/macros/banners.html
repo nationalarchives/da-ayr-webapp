@@ -5,9 +5,11 @@
         <h2 class="ayr-alert-banner__heading">{{ heading }}</h2>
         <p class="ayr-alert-banner__message">
             {{ message }}
-            <a href="{{ link_href }}"
-               target="blank"
-               class="govuk-link govuk-link--no-visited-state">{{ link_text }}</a>.
+            {% if link_text and link_href %}
+                <a href="{{ link_href }}"
+                   target="blank"
+                   class="govuk-link govuk-link--no-visited-state">{{ link_text }}</a>.
+            {% endif %}
         </p>
     </div>
 {% endmacro %}
