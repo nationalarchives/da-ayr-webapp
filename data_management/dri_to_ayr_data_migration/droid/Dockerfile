@@ -20,7 +20,7 @@ org.bouncycastle:bcprov-jdk15on:1.87:bcprov-jdk18on \
 org.springframework:spring-aop:7.1.1 \
 org.springframework:spring-beans:7.1.0 \
 org.springframework:spring-context:7.1.0 \
-org.springframework:spring-core:7.1.0 \
+org.springframework:spring-core:7.1.1 \
 org.springframework:spring-expression:7.1.0 \
 org.eclipse.angus:angus-mail:2.0.5 \
 org.apache.cxf:cxf-core:4.2.5 \
