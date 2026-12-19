@@ -18,7 +18,7 @@ com.fasterxml.jackson.core:jackson-databind:2.23.1 \
 org.bouncycastle:bcprov-jdk15to18:1.87 \
 org.bouncycastle:bcprov-jdk15on:1.87:bcprov-jdk18on \
 org.springframework:spring-aop:7.1.1 \
-org.springframework:spring-beans:7.1.0 \
+org.springframework:spring-beans:7.1.1 \
 org.springframework:spring-context:7.1.1 \
 org.springframework:spring-core:7.1.1 \
 org.springframework:spring-expression:7.1.1 \
