@@ -16,7 +16,7 @@
     "@lhci/cli": "0.17.0",
     "@nationalarchives/eslint-config": "0.2.1",
     "@nationalarchives/stylelint-config": "0.1.5",
-    "@storybook/html-vite": "10.6.10",
+    "@storybook/html-vite": "10.6.11",
     "@testing-library/jest-dom": "8.0.0",
     "chokidar-cli": "3.0.0",
     "concurrently": "10.1.0",
