@@ -12,6 +12,16 @@ def get_file_metadata(file_id: uuid.UUID):
     return dict(row._mapping)
 
 
+def _pivot_metadata(property_name: str, label: str | None = None, cast_to=None):
+    value = FileMetadata.Value
+    if cast_to is not None:
+        value = func.cast(value, cast_to)
+
+    return func.max(
+        db.case((FileMetadata.PropertyName == property_name, value), else_=None)
+    ).label(label or property_name)
+
+
 def _get_file_metadata_query(file_id: uuid.UUID):
     select = db.session.query(
         File.FileId.label("file_id"),
@@ -19,163 +29,27 @@ def _get_file_metadata_query(file_id: uuid.UUID):
         File.FilePath.label("file_path"),
         File.FileReference.label("file_reference"),
         File.CiteableReference.label("citeable_reference"),
-        func.max(
-            db.case(
-                (
-                    FileMetadata.PropertyName == "former_reference_department",
-                    FileMetadata.Value,
-                ),
-                else_=None,
-            ),
-        ).label("former_reference"),
-        func.max(
-            db.case(
-                (
-                    FileMetadata.PropertyName == "title_alternate",
-                    FileMetadata.Value,
-                ),
-                else_=None,
-            )
-        ).label("alternative_title"),
-        func.max(
-            db.case(
-                (
-                    FileMetadata.PropertyName == "description",
-                    FileMetadata.Value,
-                ),
-                else_=None,
-            ),
-        ).label("description"),
-        func.max(
-            db.case(
-                (
-                    FileMetadata.PropertyName == "description_alternate",
-                    FileMetadata.Value,
-                ),
-                else_=None,
-            )
-        ).label("alternative_description"),
+        _pivot_metadata("former_reference_department", "former_reference"),
+        _pivot_metadata("title_alternate", "alternative_title"),
+        _pivot_metadata("description"),
+        _pivot_metadata("description_alternate", "alternative_description"),
         File.ClosureType.label("closure_type"),
-        func.max(
-            db.case(
-                (
-                    FileMetadata.PropertyName == "closure_start_date",
-                    func.cast(FileMetadata.Value, DATE),
-                ),
-                else_=None,
-            )
-        ).label("closure_start_date"),
-        func.max(
-            db.case(
-                (
-                    FileMetadata.PropertyName == "closure_period",
-                    FileMetadata.Value,
-                ),
-                else_=None,
-            )
-        ).label("closure_period"),
+        _pivot_metadata("closure_start_date", cast_to=DATE),
+        _pivot_metadata("closure_period"),
         File.OpeningDate.label("opening_date"),
         File.DateLastModified.label("date_last_modified"),
         File.EndDate.label("end_date"),
-        func.max(
-            db.case(
-                (
-                    FileMetadata.PropertyName == "foi_exemption_code",
-                    FileMetadata.Value,
-                ),
-                else_=None,
-            )
-        ).label("foi_exemption_code"),
-        func.max(
-            db.case(
-                (
-                    FileMetadata.PropertyName == "file_name_translation",
-                    FileMetadata.Value,
-                ),
-                else_=None,
-            )
-        ).label("file_name_translation"),
-        func.max(
-            db.case(
-                (
-                    FileMetadata.PropertyName == "related_material",
-                    FileMetadata.Value,
-                ),
-                else_=None,
-            ),
-        ).label("related_material"),
-        func.max(
-            db.case(
-                (
-                    FileMetadata.PropertyName == "restrictions_on_use",
-                    FileMetadata.Value,
-                ),
-                else_=None,
-            ),
-        ).label("restrictions_on_use"),
-        func.max(
-            db.case(
-                (
-                    FileMetadata.PropertyName == "note",
-                    FileMetadata.Value,
-                ),
-                else_=None,
-            ),
-        ).label("note"),
-        func.max(
-            db.case(
-                (
-                    FileMetadata.PropertyName == "held_by",
-                    FileMetadata.Value,
-                ),
-                else_=None,
-            ),
-        ).label("held_by"),
-        func.max(
-            db.case(
-                (
-                    FileMetadata.PropertyName == "legal_status",
-                    FileMetadata.Value,
-                ),
-                else_=None,
-            ),
-        ).label("legal_status"),
-        func.max(
-            db.case(
-                (
-                    FileMetadata.PropertyName == "rights_copyright",
-                    FileMetadata.Value,
-                ),
-                else_=None,
-            ),
-        ).label("rights_copyright"),
-        func.max(
-            db.case(
-                (
-                    FileMetadata.PropertyName == "language",
-                    FileMetadata.Value,
-                ),
-                else_=None,
-            ),
-        ).label("language"),
-        func.max(
-            db.case(
-                (
-                    FileMetadata.PropertyName == "evidence_provided_by",
-                    FileMetadata.Value,
-                ),
-                else_=None,
-            ),
-        ).label("evidence_provided_by"),
-        func.max(
-            db.case(
-                (
-                    FileMetadata.PropertyName == "description_physical",
-                    FileMetadata.Value,
-                ),
-                else_=None,
-            ),
-        ).label("description_physical"),
+        _pivot_metadata("foi_exemption_code"),
+        _pivot_metadata("file_name_translation"),
+        _pivot_metadata("related_material"),
+        _pivot_metadata("restrictions_on_use"),
+        _pivot_metadata("note"),
+        _pivot_metadata("held_by"),
+        _pivot_metadata("legal_status"),
+        _pivot_metadata("rights_copyright"),
+        _pivot_metadata("language"),
+        _pivot_metadata("evidence_provided_by"),
+        _pivot_metadata("description_physical"),
     )
     filters = [
         File.FileId == file_id,
