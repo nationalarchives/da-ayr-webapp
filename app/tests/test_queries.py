@@ -225,17 +225,17 @@ class TestGetFileMetadata:
         FileMetadataFactory(
             file=file,
             PropertyName="description",
-            Value="First description",
+            Value="first description",
         )
         FileMetadataFactory(
             file=file,
             PropertyName="description",
-            Value="Second description",
+            Value="second description",
         )
 
         result = get_file_metadata(file_id=file.FileId)
 
-        assert result["description"] == "Second description"
+        assert result["description"] == "second description"
 
     def test_get_file_metadata_uses_maximum_repeated_closure_start_date(
         self, client: FlaskClient, record_files
