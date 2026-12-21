@@ -36,6 +36,7 @@ jobs:
           accessibility:
             - 'app/**'
             - 'configs/**'
+            - 'format_policy.py'
             - 'accessibility_tests/**'
             - 'local_services/**'
             - 'lighthouserc.js'
@@ -93,9 +94,13 @@ jobs:
       matrix:
         include:
           - name: opensearch-indexer
-            context: data_management/opensearch_indexer
+            context: .
+            dockerfile: data_management/opensearch_indexer/Dockerfile
+            scan_component: data_management/opensearch_indexer
           - name: access-copy-converter
-            context: data_management/access_copy_converter
+            context: .
+            dockerfile: data_management/access_copy_converter/Dockerfile
+            scan_component: data_management/access_copy_converter
           - name: droid
             context: data_management/dri_to_ayr_data_migration/droid
           - name: finaliser
@@ -137,13 +142,22 @@ jobs:
         WIZ_CLIENT_SECRET: ${{ secrets.WIZ_CLIENT_SECRET }}
         WIZ_PROJECT: ${{ secrets.WIZ_PROJECT_ACCESSYOURRECORDS }}
         WIZ_SCAN_NAME: ayr-${{ matrix.name }}-${{ github.run_number }}
+        BUILD_CONTEXT: ${{ matrix.context }}
+        SCAN_COMPONENT: ${{ matrix.scan_component || '' }}
       run: |
+        scan_path="$BUILD_CONTEXT"
+        if [ -n "$SCAN_COMPONENT" ]; then
+          scan_path="$RUNNER_TEMP/wiz-source"
+          mkdir -p "$scan_path/component"
+          cp -R "$SCAN_COMPONENT/." "$scan_path/component/"
+          cp format_policy.py "$scan_path/format_policy.py"
+        fi
         ./wizcli scan dir \
           --client-id "$WIZ_CLIENT_ID" \
           --client-secret "$WIZ_CLIENT_SECRET" \
           --name "$WIZ_SCAN_NAME" \
           --project "$WIZ_PROJECT" \
-          "${{ matrix.context }}"
+          "$scan_path"
 
     - name: Build deployable image
       uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
