@@ -24,10 +24,9 @@ WIZ_IMAGE=my-image:local make security-scan-image
 The directory scan defaults to the whole working tree, including local files
 within the selected path. Review its contents before scanning; a component-only
 scan can miss shared files and is not equivalent to a full scan. Build the image
-before scanning it. Scans use `--no-publish` by default, so results are not
+before scanning it. Scans use `--no-publish`, so results are not
 published to Wiz; unpublished results may not contain individual findings.
-Use `WIZ_PUBLISH=1 make security-scan` (or `security-scan-image`) to publish
-when authorised. Wiz CLI still requires connectivity and authentication; follow
+Wiz CLI still requires connectivity and authentication; follow
 the organisation's data-handling rules. A failed scan fails the command. CI
 remains authoritative because its inputs and policies can differ.
 
