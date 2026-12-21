@@ -13,7 +13,7 @@
   },
   "license": "MIT",
   "devDependencies": {
-    "@lhci/cli": "0.17.0",
+    "@lhci/cli": "0.18.0",
     "@nationalarchives/eslint-config": "0.2.1",
     "@nationalarchives/stylelint-config": "0.1.5",
     "@storybook/html-vite": "10.6.11",
