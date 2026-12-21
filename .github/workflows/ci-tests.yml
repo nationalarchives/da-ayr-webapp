@@ -114,6 +114,11 @@ jobs:
           - name: consignment-rerunner
             context: data_management/dri_to_ayr_data_migration/consignment_rerunner
             dockerfile: data_management/dri_to_ayr_data_migration/consignment_rerunner/Dockerfile
+          - name: consolidated-record-report
+            context: .
+            dockerfile: data_management/consolidated_record_report/Dockerfile
+            scan_component: data_management/consolidated_record_report
+            build_args: WEBAPP_POLICY_COMMIT=${{ github.sha }}
 
     steps:
     - name: Checkout code
@@ -164,6 +169,7 @@ jobs:
       with:
         context: ${{ matrix.context }}
         file: ${{ matrix.dockerfile || format('{0}/Dockerfile', matrix.context) }}
+        build-args: ${{ matrix.build_args || '' }}
         push: false
         load: true
         tags: ayr-${{ matrix.name }}:ci

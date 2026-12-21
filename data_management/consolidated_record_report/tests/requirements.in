@@ -1,0 +1,4 @@
+-r ../consolidated_record_report/requirements.in
+-c ../consolidated_record_report/requirements.txt
+pytest==9.0.3
+sqlalchemy==2.1.3

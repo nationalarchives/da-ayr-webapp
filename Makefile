@@ -8,7 +8,7 @@ COMPOSE = docker compose --env-file $(ENV_FILE) -f docker-compose.yml
 TEST_COMPOSE = docker compose -f docker-compose.test.yml
 DRI_TO_AYR_TEST_IMAGE = ayr-dri-to-ayr-migration-tests:local
 
-.PHONY: setup start stop clean unit test test-dri-to-ayr build-dri-to-ayr-tests pre-commit e2e build-e2e-tests run-e2e-tests
+.PHONY: setup start stop clean unit test test-dri-to-ayr test-consolidated-report build-dri-to-ayr-tests pre-commit e2e build-e2e-tests run-e2e-tests
 
 $(ENV_FILE):
 	cp .docker.env.template $(ENV_FILE)
@@ -39,11 +39,14 @@ clean:
 
 test:
 	poetry install --with dev --no-interaction
-	AWS_DEFAULT_REGION=eu-west-2 poetry run python -m pytest --cov=app --cov-report=term-missing --cov-branch -vvv app/tests
+	AWS_DEFAULT_REGION=eu-west-2 poetry run python -m pytest --cov=app --cov-report=term-missing --cov-branch -vvv app/tests tests/test_format_policy.py
 
 test-dri-to-ayr:
 	@docker image inspect $(DRI_TO_AYR_TEST_IMAGE) >/dev/null 2>&1 || $(TEST_COMPOSE) build dri_to_ayr_data_migration_tests
 	$(TEST_COMPOSE) run --rm dri_to_ayr_data_migration_tests
+
+test-consolidated-report:
+	bash data_management/consolidated_record_report/tests/run_report_e2e.sh
 
 build-dri-to-ayr-tests:
 	$(TEST_COMPOSE) build dri_to_ayr_data_migration_tests
