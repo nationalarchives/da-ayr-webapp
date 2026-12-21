@@ -8,7 +8,7 @@ COMPOSE = docker compose --env-file $(ENV_FILE) -f docker-compose.yml
 TEST_COMPOSE = docker compose -f docker-compose.test.yml
 DRI_TO_AYR_TEST_IMAGE = ayr-dri-to-ayr-migration-tests:local
 
-.PHONY: setup start stop clean unit test test-dri-to-ayr build-dri-to-ayr-tests pre-commit e2e build-e2e-tests run-e2e-tests
+.PHONY: setup start stop clean unit test test-dri-to-ayr build-dri-to-ayr-tests pre-commit e2e build-e2e-tests run-e2e-tests security-scan security-scan-image
 
 $(ENV_FILE):
 	cp .docker.env.template $(ENV_FILE)
@@ -59,3 +59,9 @@ e2e: build-e2e-tests run-e2e-tests
 pre-commit:
 	poetry install --with dev --no-interaction
 	poetry run pre-commit run --all-files
+
+security-scan:
+	@sh tools/security-scan.sh dir
+
+security-scan-image:
+	@sh tools/security-scan.sh image
