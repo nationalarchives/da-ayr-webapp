@@ -44,14 +44,15 @@
                         <span class="govuk-details__summary-text">View image without the viewer</span>
                     </summary>
                     <div class="govuk-details__text">
-                        <img class="record-view__fallback-image"
-                             src="{{ url_for('main.get_record_image', record_id=record['file_id']) }}"
-                             alt="{{ record['file_name'] }}">
+                        {% if presigned_url %}
+                            <img class="record-view__fallback-image"
+                                 src="{{ presigned_url }}"
+                                 alt="{{ record['file_name'] }}">
+                        {% endif %}
                         <p class="govuk-body">
-                            If the image does not display, email
+                            If the image does not display,
                             <a class="govuk-link"
-                               href="mailto:digitalarchivingaccess@nationalarchives.gov.uk">digitalarchivingaccess@nationalarchives.gov.uk</a>
-                            for help.
+                               href="mailto:digitalarchivingaccess@nationalarchives.gov.uk">email us for help</a>.
                         </p>
                     </div>
                 </details>

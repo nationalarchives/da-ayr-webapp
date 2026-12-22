@@ -683,7 +683,26 @@ def record(record_id: uuid.UUID):
             current_app.app_logger.error(
                 f"Failed to create presigned URL for access copy: {e}"
             )
-    elif not is_renderable_image:
+    elif is_renderable_image:
+        image_types = {
+            "gif": "image/gif",
+            "jpg": "image/jpeg",
+            "png": "image/png",
+            "tif": "image/tiff",
+            "webp": "image/webp",
+        }
+        image_format = current_app.config[
+            "UNIVERSAL_VIEWER_SUPPORTED_IMAGE_PUIDS"
+        ][puid]
+        try:
+            presigned_url = create_presigned_url(
+                file, content_type=image_types[image_format], expires_in=60
+            )
+        except Exception as e:
+            current_app.app_logger.error(
+                f"Failed to create image fallback URL for {file.FileId}: {e}"
+            )
+    else:
         try:
             presigned_url = create_presigned_url(file)
         except Exception as e:
@@ -805,58 +824,6 @@ def generate_manifest(record_id: uuid.UUID) -> Response:
         f"Failed to create manifest for file with ID {file.FileId} as not a supported file type"
     )
     abort(400)
-
-
-@bp.route("/record/<uuid:record_id>/image", methods=["GET"])
-@access_token_sign_in_required
-@log_page_view
-@validate_request(RecordRequestSchema, location="path")
-def get_record_image(record_id: uuid.UUID):
-    file = db.session.get(File, record_id)
-    if file is None:
-        abort(404)
-    validate_body_user_groups_or_404(file.consignment.series.body.Name)
-
-    image_format = current_app.config[
-        "UNIVERSAL_VIEWER_SUPPORTED_IMAGE_PUIDS"
-    ].get(get_file_puid(file))
-    mime_types = {
-        "gif": "image/gif",
-        "jpg": "image/jpeg",
-        "png": "image/png",
-        "tif": "image/tiff",
-        "webp": "image/webp",
-    }
-    if image_format not in mime_types:
-        abort(400)
-
-    s3 = boto3.client("s3")
-    bucket = current_app.config["RECORD_BUCKET_NAME"]
-    key = f"{file.consignment.ConsignmentReference}/{file.FileId}"
-    try:
-        s3.head_object(Bucket=bucket, Key=key)
-    except ClientError as e:
-        if e.response["Error"]["Code"] in ("404", "NoSuchKey", "NotFound"):
-            abort(404)
-        current_app.app_logger.error(f"Failed to fetch image from S3: {e}")
-        abort(500)
-
-    try:
-        presigned_url = s3.generate_presigned_url(
-            "get_object",
-            Params={
-                "Bucket": bucket,
-                "Key": key,
-                "ResponseContentType": mime_types[image_format],
-                "ResponseContentDisposition": "inline",
-            },
-            ExpiresIn=60,
-        )
-    except Exception as e:
-        current_app.app_logger.error(f"Failed to generate image URL: {e}")
-        abort(500)
-
-    return redirect(presigned_url)
 
 
 @bp.route("/record/<uuid:record_id>/pdf", methods=["GET"])
