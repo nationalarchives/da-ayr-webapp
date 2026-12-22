@@ -7,6 +7,7 @@ from flask import Flask
 
 from app.main.util.render_utils import (
     _open_pdf,
+    format_restrictions_on_use,
     generate_breadcrumb_values,
     get_download_filename,
     get_file_extension,
@@ -15,6 +16,36 @@ from app.main.util.render_utils import (
 )
 
 RENDER_UTILS_LOGGER = "app.main.util.render_utils"
+
+
+def test_format_restrictions_on_use():
+    assert format_restrictions_on_use(
+        " Crown copyright ",
+        "May be used under licence",
+        "Some details.",
+    ) == [
+        "Copyright: Crown copyright.",
+        "May be used under licence.",
+        "Some details.",
+    ]
+
+
+@pytest.mark.parametrize(
+    "rights_copyright, restrictions_on_use, copyright_details",
+    [
+        (None, None, None),
+        (" ", "", None),
+    ],
+)
+def test_format_restrictions_on_use_returns_none_when_empty(
+    rights_copyright, restrictions_on_use, copyright_details
+):
+    assert (
+        format_restrictions_on_use(
+            rights_copyright, restrictions_on_use, copyright_details
+        )
+        is None
+    )
 
 
 def _make_pdf_with_text(text: str) -> bytes:
