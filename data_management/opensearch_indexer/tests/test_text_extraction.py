@@ -578,7 +578,7 @@ def test_add_text_content_keeps_text_at_or_under_the_limit(
 
         assert result["content"] == text
         assert (
-            result["text_extraction_status"] 
+            result["text_extraction_status"]
             == TextExtractionStatus.SUCCEEDED.value
         )
         assert "over the" not in caplog.text
