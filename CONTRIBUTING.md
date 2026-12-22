@@ -27,3 +27,13 @@ If you want to contribute code directly to the project in order to fix a bug or 
 4. If the build passes, [create a pull request](https://guides.github.com/activities/forking/#making-a-pull-request). Please provide as much useful information about your change as possible.
 
 5. Your new pull request will be reviewed by one of the project maintainers, who may ask for more detail, suggest another course of action, or prioritise and allocate it to a future milestone.
+
+## Test assertions
+
+Test the behavior of the layer under test:
+
+- Route and template tests should assert user-visible semantics and stable HTML structure, such as labels, values, ordering, and whether content is present. Avoid coupling them to presentation-only classes.
+- Assert class names where they are an application contract, such as a JavaScript hook or a class with a tested styling effect.
+- Cover layout, wrapping, responsive behavior, and other visual contracts with component, browser, or visual regression tests rather than inferring them from class names in route tests.
+
+This keeps routine markup or styling refactors from breaking unrelated behavior tests while retaining focused coverage for visual and interactive behavior.
