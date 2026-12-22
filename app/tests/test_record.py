@@ -1,6 +1,6 @@
 from datetime import date, datetime
 from unittest.mock import Mock, patch
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 import boto3
 from bs4 import BeautifulSoup
@@ -414,12 +414,22 @@ class TestRecord:
             link_tag.get_text(strip=True)
             == "digitalarchivingaccess@nationalarchives.gov.uk"
         )
-        href = link_tag["href"]
-        assert href.startswith(
-            "mailto:digitalarchivingaccess@nationalarchives.gov.uk?"
+        mailto_url = urlparse(link_tag["href"])
+        assert mailto_url.scheme == "mailto"
+        assert (
+            mailto_url.path == "digitalarchivingaccess@nationalarchives.gov.uk"
         )
-        assert "subject=" in href
-        assert "body=" in href
+        record_url = (
+            f"{response.request.host_url.rstrip('/')}{self.route_url}/"
+            f"{file.FileId}#record-view"
+        )
+        assert parse_qs(mailto_url.query) == {
+            "subject": ["Help viewing file"],
+            "body": [
+                "Could you help me view this file in Access Your Records?\n\n"
+                f"{file.FileName}\n{record_url}"
+            ],
+        }
 
     @mock_aws
     def test_record_record_alert_banner_is_visible_when_unsupported_file_extension_no_ffid_metadata(
