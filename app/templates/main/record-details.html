@@ -24,11 +24,9 @@
                                                 <p class="ayr-opening-date">Record opening date {{ list_items.get('opening_date') }}</p>
                                             {% endif %}
                                         {% elif key == "Restrictions on use" %}
-                                            <div class="govuk-summary-list__value--record-restrictions">
-                                                {% for line in value %}
-                                                    <div class="govuk-summary-list__value--record-restrictions-line">{{ line }}</div>
-                                                {% endfor %}
-                                            </div>
+                                            {% for line in value %}
+                                                <p>{{ line }}</p>
+                                            {% endfor %}
                                         {% else %}
                                             {{ value }}
                                         {% endif %}
@@ -44,7 +42,7 @@
                                                                     },
                                                                     "value": {
                                                                         "html": value_html,
-                                                                        "classes": "govuk-summary-list__value--record"
+                                                                        "classes": "govuk-summary-list__value--record ayr-record-restrictions" if key == "Restrictions on use" else "govuk-summary-list__value--record"
                                                                     }
                                                                 }) %}
                             {% endif %}
