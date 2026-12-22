@@ -44,7 +44,7 @@ def assert_summary_rows(summary_list, expected_rows):
 
 def assert_summary_fields_visible(summary_list, expected_fields):
     fields = [key for key, _ in get_summary_rows(summary_list)]
-    assert all(field in fields for field in expected_fields)
+    assert fields == expected_fields
 
 
 def assert_summary_fields_hidden(summary_list, hidden_fields):
@@ -842,6 +842,7 @@ class TestRecord:
             [
                 "File name",
                 "Description",
+                "Citeable reference",
                 "Status",
                 "Date of record",
                 "Transferring body",
@@ -1149,8 +1150,10 @@ class TestRecord:
             [
                 "File name",
                 "Alternative file name",
+                "Translated file name",
                 "Description",
                 "Alternative description",
+                "Citeable reference",
                 "Status",
                 "Closure start date",
                 "Closure period",
@@ -1161,7 +1164,6 @@ class TestRecord:
                 "Consignment reference",
                 "File reference",
                 "Former reference",
-                "Translated file name",
                 "Related material",
                 "Restrictions on use",
                 "Note",
