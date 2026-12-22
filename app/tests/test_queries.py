@@ -79,11 +79,11 @@ class TestGetFileMetadata:
                 "note": record_files[1]["note"].Value,
                 "held_by": record_files[1]["held_by"].Value,
                 "legal_status": record_files[1]["legal_status"].Value,
+                "rights_copyright": record_files[1]["rights_copyright"].Value,
                 "restrictions_on_use": record_files[1][
-                    "rights_copyright",
-                    "restrictions_on_use",
-                    "copyright_details",
+                    "restrictions_on_use"
                 ].Value,
+                "copyright_details": None,
                 "language": record_files[1]["language"].Value,
                 "transferring_body": file.consignment.series.body.Name,
                 "series": file.consignment.series.Name,
@@ -134,11 +134,11 @@ class TestGetFileMetadata:
                 "note": record_files[3]["note"].Value,
                 "held_by": record_files[3]["held_by"].Value,
                 "legal_status": record_files[3]["legal_status"].Value,
-                "restrictions_on_use": record_files[1][
-                    "rights_copyright",
-                    "restrictions_on_use",
-                    "copyright_details",
+                "rights_copyright": record_files[3]["rights_copyright"].Value,
+                "restrictions_on_use": record_files[3][
+                    "restrictions_on_use"
                 ].Value,
+                "copyright_details": None,
                 "language": record_files[3]["language"].Value,
                 "transferring_body": file.consignment.series.body.Name,
                 "series": file.consignment.series.Name,
