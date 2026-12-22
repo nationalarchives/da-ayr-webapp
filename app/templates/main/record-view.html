@@ -48,12 +48,9 @@
                             <img class="record-view__fallback-image"
                                  src="{{ presigned_url }}"
                                  alt="{{ record['file_name'] }}">
+                        {% else %}
+                            <p class="govuk-body">Image preview unavailable.</p>
                         {% endif %}
-                        <p class="govuk-body">
-                            If the image does not display,
-                            <a class="govuk-link"
-                               href="mailto:digitalarchivingaccess@nationalarchives.gov.uk">email us for help</a>.
-                        </p>
                     </div>
                 </details>
             {% else %}

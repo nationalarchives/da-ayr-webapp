@@ -551,7 +551,7 @@ class TestRoutes:
         )
 
     @patch("app.main.routes.create_presigned_url")
-    def test_record_image_signing_failure_shows_guidance(
+    def test_record_image_signing_failure_shows_unavailable(
         self, mock_create_presigned_url, client, mock_all_access_user, caplog
     ):
         mock_all_access_user(client)
@@ -563,7 +563,7 @@ class TestRoutes:
         soup = BeautifulSoup(response.data, "html.parser")
         assert soup.select_one("#image-fallback img") is None
         assert (
-            "If the image does not display"
+            "Image preview unavailable."
             in soup.select_one("#image-fallback").get_text()
         )
         assert "Failed to create image fallback URL" in caplog.text
