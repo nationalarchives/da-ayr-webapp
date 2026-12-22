@@ -23,11 +23,7 @@
             "Note": record['note'],
             "Held by": record['held_by'],
             "Legal status": record['legal_status'],
-            "Restrictions on use": [
-                "Copyright: " ~ (record['rights_copyright'] | string),
-                record['restrictions_on_use'] | string,
-                record['copyright_details'] | string
-            ],
+            "Restrictions on use": record['restrictions_on_use_display'],
             "Language": record['language']
         } %}
 {% else %}
@@ -49,11 +45,7 @@
             "Note": record['note'],
             "Held by": record['held_by'],
             "Legal status": record['legal_status'],
-            "Restrictions on use": [
-                "Copyright: " ~ (record['rights_copyright'] | string),
-                record['restrictions_on_use'] | string,
-                record['copyright_details'] | string
-            ],
+            "Restrictions on use": record['restrictions_on_use_display'],
             "Language": record['language']
         } %}
 {% endif %}

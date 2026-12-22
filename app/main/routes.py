@@ -648,6 +648,24 @@ def record(record_id: uuid.UUID):
     validate_body_user_groups_or_404(file.consignment.series.body.Name)
 
     file_metadata = get_file_metadata(file.FileId)
+    rights_copyright = (file_metadata["rights_copyright"] or "").strip()
+    restrictions_on_use = (file_metadata["restrictions_on_use"] or "").strip()
+    copyright_details = (file_metadata["copyright_details"] or "").strip()
+    file_metadata["restrictions_on_use_display"] = (
+        list(
+            filter(
+                None,
+                [
+                    f"Copyright: {rights_copyright}"
+                    if rights_copyright
+                    else None,
+                    restrictions_on_use,
+                    copyright_details,
+                ],
+            )
+        )
+        or None
+    )
 
     file_extension = get_file_extension(file)
     puid = get_file_puid(file)
