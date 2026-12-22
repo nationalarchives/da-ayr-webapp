@@ -478,6 +478,7 @@ class TestRoutes:
         response = client.get(f"/record/{file.FileId}")
 
         assert response.status_code == 200
+        assert b'id="image-fallback"' not in response.data
         expected_search_url = url_for(
             "main.search_within_record", record_id=file.FileId, _external=True
         )
@@ -505,6 +506,117 @@ class TestRoutes:
 
         assert response.status_code == 200
         assert b"search_url=" not in response.data
+        soup = BeautifulSoup(response.data, "html.parser")
+        image = soup.select_one("#image-fallback img")
+        assert image["src"] == f"/record/{file.FileId}/image"
+        assert image["alt"] == "test.jpg"
+        assert soup.select_one("#image-fallback").has_attr("open")
+
+    @pytest.mark.parametrize(
+        ("puid", "content_type"),
+        [
+            ("fmt/3", "image/gif"),
+            ("fmt/43", "image/jpeg"),
+            ("fmt/11", "image/png"),
+            ("fmt/353", "image/tiff"),
+            ("fmt/567", "image/webp"),
+        ],
+    )
+    @patch("app.main.routes.boto3.client")
+    def test_get_record_image_uses_inline_content_type(
+        self,
+        mock_boto_client,
+        app,
+        client,
+        mock_all_access_user,
+        puid,
+        content_type,
+    ):
+        mock_all_access_user(client)
+        file = FileFactory(ffid_metadata__PUID=puid)
+        app.config["RECORD_BUCKET_NAME"] = "test-bucket"
+        s3 = mock_boto_client.return_value
+        s3.generate_presigned_url.return_value = "https://example.com/image"
+
+        response = client.get(f"/record/{file.FileId}/image")
+
+        assert response.status_code == 302
+        assert response.location == "https://example.com/image"
+        s3.head_object.assert_called_once_with(
+            Bucket="test-bucket",
+            Key=f"{file.consignment.ConsignmentReference}/{file.FileId}",
+        )
+        s3.generate_presigned_url.assert_called_once_with(
+            "get_object",
+            Params={
+                "Bucket": "test-bucket",
+                "Key": f"{file.consignment.ConsignmentReference}/{file.FileId}",
+                "ResponseContentType": content_type,
+                "ResponseContentDisposition": "inline",
+            },
+            ExpiresIn=60,
+        )
+
+    @patch("app.main.routes.boto3.client")
+    def test_get_record_image_rejects_non_image(
+        self, mock_boto_client, client, mock_all_access_user
+    ):
+        mock_all_access_user(client)
+        file = FileFactory(ffid_metadata__PUID="fmt/276")
+
+        response = client.get(f"/record/{file.FileId}/image")
+
+        assert response.status_code == 400
+        mock_boto_client.assert_not_called()
+
+    @patch("app.main.routes.boto3.client")
+    def test_get_record_image_missing_object(
+        self, mock_boto_client, client, mock_all_access_user
+    ):
+        mock_all_access_user(client)
+        file = FileFactory(ffid_metadata__PUID="fmt/11")
+        mock_boto_client.return_value.head_object.side_effect = ClientError(
+            {"Error": {"Code": "404", "Message": "Not Found"}}, "HeadObject"
+        )
+
+        assert client.get(f"/record/{file.FileId}/image").status_code == 404
+
+    @patch("app.main.routes.boto3.client")
+    def test_get_record_image_respects_body_access(
+        self, mock_boto_client, client, mock_standard_user
+    ):
+        mock_standard_user(client, body="different body")
+        file = FileFactory(ffid_metadata__PUID="fmt/11")
+
+        assert client.get(f"/record/{file.FileId}/image").status_code == 404
+        mock_boto_client.assert_not_called()
+
+    @patch("app.main.routes.boto3.client")
+    def test_get_record_image_s3_failure_is_reported(
+        self, mock_boto_client, client, mock_all_access_user, caplog
+    ):
+        mock_all_access_user(client)
+        file = FileFactory(ffid_metadata__PUID="fmt/11")
+        mock_boto_client.return_value.head_object.side_effect = ClientError(
+            {"Error": {"Code": "500", "Message": "Internal Error"}},
+            "HeadObject",
+        )
+
+        assert client.get(f"/record/{file.FileId}/image").status_code == 500
+        assert "Failed to fetch image from S3" in caplog.text
+
+    @patch("app.main.routes.boto3.client")
+    def test_get_record_image_signing_failure_is_reported(
+        self, mock_boto_client, client, mock_all_access_user, caplog
+    ):
+        mock_all_access_user(client)
+        file = FileFactory(ffid_metadata__PUID="fmt/11")
+        mock_boto_client.return_value.generate_presigned_url.side_effect = (
+            RuntimeError("Signing failed")
+        )
+
+        assert client.get(f"/record/{file.FileId}/image").status_code == 500
+        assert "Failed to generate image URL" in caplog.text
 
     def test_method_not_allowed_returns_json(self, app, client: FlaskClient):
         """

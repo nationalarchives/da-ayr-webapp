@@ -79,6 +79,9 @@ const setupZoomFitTest = (canvasWidth, options) => {
 
 const ZOOM_FIT_CANVAS_SMALL_WIDTH = 280;
 const ZOOM_FIT_CANVAS_STEP = 200;
+const EXPECTED_ZOOM_CLICKS = 2;
+const EXPECTED_SMALL_CANVAS_WIDTH = 680;
+const EXPECTED_LARGE_CANVAS_WIDTH = 600;
 
 const testZoomsInTowardsTargetWidth = () => {
   const { handlers, canvas, zoomInButton, zoomOutButton } = setupZoomFitTest(
@@ -92,9 +95,9 @@ const testZoomsInTowardsTargetWidth = () => {
   handlers["pdfExtension.pdfLoaded"]();
   jest.runAllTimers();
 
-  expect(zoomInSpy).toHaveBeenCalledTimes(2);
+  expect(zoomInSpy).toHaveBeenCalledTimes(EXPECTED_ZOOM_CLICKS);
   expect(zoomOutSpy).not.toHaveBeenCalled();
-  expect(canvas.width).toBe(680);
+  expect(canvas.width).toBe(EXPECTED_SMALL_CANVAS_WIDTH);
 
   jest.useRealTimers();
 };
@@ -115,9 +118,9 @@ const testZoomsOutTowardsTargetWidth = () => {
   handlers["pdfExtension.pdfLoaded"]();
   jest.runAllTimers();
 
-  expect(zoomOutSpy).toHaveBeenCalledTimes(2);
+  expect(zoomOutSpy).toHaveBeenCalledTimes(EXPECTED_ZOOM_CLICKS);
   expect(zoomInSpy).not.toHaveBeenCalled();
-  expect(canvas.width).toBe(600);
+  expect(canvas.width).toBe(EXPECTED_LARGE_CANVAS_WIDTH);
 
   jest.useRealTimers();
 };
@@ -228,4 +231,39 @@ describe("tests for init.uv.js", () => {
   );
 
   it("should configure UV viewer with correct options", testConfiguresUvViewer);
+});
+
+describe("image viewer fallback", () => {
+  it("keeps the image fallback available when the viewer script is missing", () => {
+    document
+      .getElementById("viewer")
+      .insertAdjacentHTML(
+        "afterbegin",
+        '<details id="image-fallback" open></details>',
+      );
+    delete window.UV;
+    const error = jest.spyOn(console, "error").mockImplementation(() => null);
+    requireUvScripts();
+    document.dispatchEvent(new Event("DOMContentLoaded"));
+    expect(document.getElementById("image-fallback").open).toBe(true);
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
+  });
+
+  it("keeps the image fallback accessible after viewer load and reopens it on failure", () => {
+    document
+      .getElementById("viewer")
+      .insertAdjacentHTML(
+        "afterbegin",
+        '<details id="image-fallback" open></details>',
+      );
+    const handlers = mockUvWithHandlers();
+    requireUvScripts();
+    document.dispatchEvent(new Event("DOMContentLoaded"));
+    const fallback = document.getElementById("image-fallback");
+    handlers.externalResourceOpened();
+    expect(fallback.open).toBe(false);
+    handlers.loadFailed();
+    expect(fallback.open).toBe(true);
+  });
 });

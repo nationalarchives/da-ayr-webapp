@@ -47,9 +47,29 @@ const handleUvConfigure = ({ config, cb }) => {
   });
 };
 
+const setupImageFallback = (uv, imageFallback) => {
+  if (imageFallback) {
+    uv.on("externalResourceOpened", () => {
+      imageFallback.open = false;
+    });
+    uv.on("loadFailed", () => {
+      imageFallback.open = true;
+    });
+  }
+};
+
 const initUniversalViewer = () => {
+  const imageFallback = document.getElementById("image-fallback");
+  if (imageFallback && typeof UV === "undefined") {
+    // eslint-disable-next-line no-console -- Surface the viewer load failure.
+    console.error(
+      "Universal Viewer failed to load; the image fallback remains available.",
+    );
+    return;
+  }
   const uv = UV.init("uv", { manifest: manifestUrl, embedded: true });
   uv.on("configure", handleUvConfigure);
+  setupImageFallback(uv, imageFallback);
   uv.on("pdfExtension.pdfLoaded", () => window.UvSearch.onPdfLoaded());
   uv.on("pdfExtension.pageIndexChange", (pageIndex) =>
     window.UvSearch.onPageIndexChange(pageIndex),
@@ -61,10 +81,11 @@ document.addEventListener("DOMContentLoaded", () => {
   initUniversalViewer();
 });
 
+const UV_TAB_REINITIALIZE_DELAY_MS = 0;
 document.querySelectorAll(".govuk-tabs__tab").forEach((tab) => {
   tab.addEventListener("click", () => {
     if (tab.getAttribute("href") === "#record-view") {
-      setTimeout(initUniversalViewer, 0);
+      setTimeout(initUniversalViewer, UV_TAB_REINITIALIZE_DELAY_MS);
     }
   });
 });
