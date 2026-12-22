@@ -510,7 +510,7 @@ class TestRoutes:
         image = soup.select_one("#image-fallback img")
         assert image["src"] == "https://presigned-url.com"
         assert image["alt"] == "test.jpg"
-        assert soup.select_one("noscript #image-fallback img") is not None
+        assert soup.select_one("#image-fallback").has_attr("open")
         mock_create_presigned_url.assert_called_once_with(
             file, content_type="image/jpeg", expires_in=60
         )

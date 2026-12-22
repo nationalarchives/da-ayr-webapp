@@ -47,9 +47,29 @@ const handleUvConfigure = ({ config, cb }) => {
   });
 };
 
+const setupImageFallback = (uv, imageFallback) => {
+  if (imageFallback) {
+    uv.on("externalResourceOpened", () => {
+      imageFallback.open = false;
+    });
+    uv.on("loadFailed", () => {
+      imageFallback.open = true;
+    });
+  }
+};
+
 const initUniversalViewer = () => {
+  const imageFallback = document.getElementById("image-fallback");
+  if (imageFallback && typeof UV === "undefined") {
+    // eslint-disable-next-line no-console -- Surface the viewer load failure.
+    console.error(
+      "Universal Viewer failed to load; the image fallback remains available.",
+    );
+    return;
+  }
   const uv = UV.init("uv", { manifest: manifestUrl, embedded: true });
   uv.on("configure", handleUvConfigure);
+  setupImageFallback(uv, imageFallback);
   uv.on("pdfExtension.pdfLoaded", () => window.UvSearch.onPdfLoaded());
   uv.on("pdfExtension.pageIndexChange", (pageIndex) =>
     window.UvSearch.onPageIndexChange(pageIndex),

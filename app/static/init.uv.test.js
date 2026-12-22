@@ -232,3 +232,38 @@ describe("tests for init.uv.js", () => {
 
   it("should configure UV viewer with correct options", testConfiguresUvViewer);
 });
+
+describe("image viewer fallback", () => {
+  it("keeps the image fallback available when the viewer script is missing", () => {
+    document
+      .getElementById("viewer")
+      .insertAdjacentHTML(
+        "afterbegin",
+        '<details id="image-fallback" open></details>',
+      );
+    delete window.UV;
+    const error = jest.spyOn(console, "error").mockImplementation(() => null);
+    requireUvScripts();
+    document.dispatchEvent(new Event("DOMContentLoaded"));
+    expect(document.getElementById("image-fallback").open).toBe(true);
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
+  });
+
+  it("keeps the image fallback accessible after viewer load and reopens it on failure", () => {
+    document
+      .getElementById("viewer")
+      .insertAdjacentHTML(
+        "afterbegin",
+        '<details id="image-fallback" open></details>',
+      );
+    const handlers = mockUvWithHandlers();
+    requireUvScripts();
+    document.dispatchEvent(new Event("DOMContentLoaded"));
+    const fallback = document.getElementById("image-fallback");
+    handlers.externalResourceOpened();
+    expect(fallback.open).toBe(false);
+    handlers.loadFailed();
+    expect(fallback.open).toBe(true);
+  });
+});

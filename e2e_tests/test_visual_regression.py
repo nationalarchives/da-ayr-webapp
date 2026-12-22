@@ -195,9 +195,10 @@ def test_css_record_visual_regression(
             assert image_response.value.ok
         fallback = page.locator("#image-fallback")
         if java_script_enabled:
-            expect(fallback).to_have_count(0)
+            expect(fallback).not_to_have_attribute("open", "")
             expect(page.locator("#uv canvas").first).to_be_visible()
         else:
+            expect(fallback).to_have_attribute("open", "")
             expect(fallback.locator("img")).to_be_visible()
         snapshot = page.screenshot(full_page=True, type="png")
         mode = "on" if java_script_enabled else "off"
