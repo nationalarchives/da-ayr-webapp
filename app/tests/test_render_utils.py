@@ -18,33 +18,57 @@ from app.main.util.render_utils import (
 RENDER_UTILS_LOGGER = "app.main.util.render_utils"
 
 
-def test_format_restrictions_on_use():
-    assert format_restrictions_on_use(
-        " Crown copyright ",
-        "May be used under licence",
-        "Some details.",
-    ) == [
-        "Copyright: Crown copyright.",
-        "May be used under licence.",
-        "Some details.",
-    ]
-
-
 @pytest.mark.parametrize(
-    "rights_copyright, restrictions_on_use, copyright_details",
+    "rights_copyright, restrictions_on_use, copyright_details, expected",
     [
-        (None, None, None),
-        (" ", "", None),
+        (None, None, None, None),
+        (" Crown copyright ", None, None, ["Copyright: Crown copyright."]),
+        (
+            None,
+            "May be used under licence",
+            None,
+            ["May be used under licence."],
+        ),
+        (None, None, "Some details.", ["Some details."]),
+        (
+            "Crown copyright",
+            "May be used under licence",
+            None,
+            ["Copyright: Crown copyright.", "May be used under licence."],
+        ),
+        (
+            "Crown copyright",
+            None,
+            "Some details.",
+            ["Copyright: Crown copyright.", "Some details."],
+        ),
+        (
+            None,
+            "May be used under licence",
+            "Some details.",
+            ["May be used under licence.", "Some details."],
+        ),
+        (
+            " Crown copyright ",
+            "May be used under licence",
+            "Some details.",
+            [
+                "Copyright: Crown copyright.",
+                "May be used under licence.",
+                "Some details.",
+            ],
+        ),
+        (" ", "", None, None),
     ],
 )
-def test_format_restrictions_on_use_returns_none_when_empty(
-    rights_copyright, restrictions_on_use, copyright_details
+def test_format_restrictions_on_use(
+    rights_copyright, restrictions_on_use, copyright_details, expected
 ):
     assert (
         format_restrictions_on_use(
             rights_copyright, restrictions_on_use, copyright_details
         )
-        is None
+        == expected
     )
 
 

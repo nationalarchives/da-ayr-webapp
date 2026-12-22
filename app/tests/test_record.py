@@ -3,6 +3,7 @@ from unittest.mock import Mock, patch
 from urllib.parse import parse_qs, urlparse
 
 import boto3
+import pytest
 from bs4 import BeautifulSoup
 from flask.testing import FlaskClient
 from moto import mock_aws
@@ -40,6 +41,14 @@ def assert_summary_rows(summary_list, expected_rows):
         positions.append(index)
 
     assert positions == sorted(positions), "Summary rows are out of order"
+
+
+def get_summary_row(summary_list, key):
+    return next(
+        row
+        for row in summary_list.select(":scope > div")
+        if row.select_one("dt").get_text(strip=True) == key
+    )
 
 
 def assert_summary_fields_visible(summary_list, expected_fields):
@@ -1010,6 +1019,75 @@ class TestRecord:
             ],
         )
 
+    @pytest.mark.parametrize(
+        "additional_metadata, expected_lines",
+        [
+            ([], ["Copyright: Crown copyright."]),
+            (
+                [("copyright_details", "Some copyright detail")],
+                [
+                    "Copyright: Crown copyright.",
+                    "Some copyright detail.",
+                ],
+            ),
+            (
+                [("restrictions_on_use", "May be used under licence")],
+                [
+                    "Copyright: Crown copyright.",
+                    "May be used under licence.",
+                ],
+            ),
+            (
+                [
+                    ("copyright_details", "Some copyright detail"),
+                    ("restrictions_on_use", "May be used under licence"),
+                ],
+                [
+                    "Copyright: Crown copyright.",
+                    "May be used under licence.",
+                    "Some copyright detail.",
+                ],
+            ),
+        ],
+    )
+    @mock_aws
+    def test_record_summary_list_omits_missing_restriction_lines(
+        self,
+        app,
+        client: FlaskClient,
+        mock_standard_user,
+        additional_metadata,
+        expected_lines,
+    ):
+        file = FileFactory(ClosureType="Open")
+        FileMetadataFactory(
+            file=file,
+            PropertyName="rights_copyright",
+            Value="Crown copyright",
+        )
+        for property_name, value in additional_metadata:
+            FileMetadataFactory(
+                file=file,
+                PropertyName=property_name,
+                Value=value,
+            )
+
+        bucket_name = "test_bucket"
+        app.config["RECORD_BUCKET_NAME"] = bucket_name
+        create_mock_s3_bucket_with_object(bucket_name, file)
+        mock_standard_user(client, file.consignment.series.body.Name)
+
+        response = client.get(f"{self.route_url}/{file.FileId}#record-details")
+
+        assert response.status_code == 200
+        soup = BeautifulSoup(response.data.decode(), "html.parser")
+        summary_list = soup.find("dl", class_="govuk-summary-list--record")
+        assert summary_list is not None
+        restriction_row = get_summary_row(summary_list, "Restrictions on use")
+        lines = restriction_row.select("dd > p")
+        assert [line.get_text(strip=True) for line in lines] == expected_lines
+        assert "None." not in response.data.decode()
+
     @mock_aws
     def test_record_summary_list_closed_file(
         self, app, client: FlaskClient, mock_standard_user
@@ -1195,10 +1273,10 @@ class TestRecord:
                 "File reference",
                 "Former reference",
                 "Related material",
-                "Restrictions on use",
                 "Note",
                 "Held by",
                 "Legal status",
+                "Restrictions on use",
                 "Language",
             ],
         )

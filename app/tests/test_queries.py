@@ -288,3 +288,25 @@ class TestGetFileMetadata:
         result = get_file_metadata(file_id=file.FileId)
 
         assert result["restrictions_on_use"] is None
+
+    def test_get_file_metadata_returns_copyright_metadata_fields(
+        self, client: FlaskClient, record_files
+    ):
+        file = record_files[1]["file_object"]
+        FileMetadataFactory(
+            file=file,
+            PropertyName="copyright_details",
+            Value="Additional copyright details",
+        )
+
+        result = get_file_metadata(file_id=file.FileId)
+
+        assert (
+            result["rights_copyright"]
+            == record_files[1]["rights_copyright"].Value
+        )
+        assert (
+            result["restrictions_on_use"]
+            == record_files[1]["restrictions_on_use"].Value
+        )
+        assert result["copyright_details"] == "Additional copyright details"
