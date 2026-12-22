@@ -776,6 +776,7 @@ class TestRecord:
             "held_by": ("held_by", "The National Archives, Kew"),
             "legal_status": ("legal_status", "Public record(s)"),
             "rights_copyright": ("rights_copyright", "Crown copyright"),
+            "copyright_details": ("copyright_details", "Some copyright detail"),
             "language": ("language", "English"),
         }
         metadata_by_key = {
@@ -815,6 +816,9 @@ class TestRecord:
                 ("File reference", file.FileReference),
                 ("Former reference", metadata_by_key["former_reference"].Value),
                 ("Related material", metadata_by_key["related_material"].Value),
+                ("Note", metadata_by_key["note"].Value),
+                ("Held by", metadata_by_key["held_by"].Value),
+                ("Legal status", metadata_by_key["legal_status"].Value),
                 (
                     "Restrictions on use",
                     (
@@ -823,9 +827,6 @@ class TestRecord:
                         f"{metadata_by_key['copyright_details'].Value}."
                     ),
                 ),
-                ("Note", metadata_by_key["note"].Value),
-                ("Held by", metadata_by_key["held_by"].Value),
-                ("Legal status", metadata_by_key["legal_status"].Value),
                 ("Language", metadata_by_key["language"].Value),
             ],
         )
@@ -934,6 +935,7 @@ class TestRecord:
             "held_by": ("held_by", "The National Archives, Kew"),
             "legal_status": ("legal_status", "Public record(s)"),
             "rights_copyright": ("rights_copyright", "Crown copyright"),
+            "copyright_details": ("copyright_details", "Some copyright detail"),
             "language": ("language", "English"),
         }
         metadata_by_key = {
@@ -993,6 +995,9 @@ class TestRecord:
                 ("File reference", file.FileReference),
                 ("Former reference", metadata_by_key["former_reference"].Value),
                 ("Related material", metadata_by_key["related_material"].Value),
+                ("Note", metadata_by_key["note"].Value),
+                ("Held by", metadata_by_key["held_by"].Value),
+                ("Legal status", metadata_by_key["legal_status"].Value),
                 (
                     "Restrictions on use",
                     (
@@ -1001,9 +1006,6 @@ class TestRecord:
                         f"{metadata_by_key['copyright_details'].Value}."
                     ),
                 ),
-                ("Note", metadata_by_key["note"].Value),
-                ("Held by", metadata_by_key["held_by"].Value),
-                ("Legal status", metadata_by_key["legal_status"].Value),
                 ("Language", metadata_by_key["language"].Value),
             ],
         )
@@ -1043,6 +1045,7 @@ class TestRecord:
             "held_by": ("held_by", "The National Archives, Kew"),
             "legal_status": ("legal_status", "Public record(s)"),
             "rights_copyright": ("rights_copyright", "Crown copyright"),
+            "copyright_details": ("copyright_details", "Some copyright detail"),
             "language": ("language", "English"),
         }
         metadata_by_key = {
@@ -1102,6 +1105,9 @@ class TestRecord:
                 ("File reference", file.FileReference),
                 ("Former reference", metadata_by_key["former_reference"].Value),
                 ("Related material", metadata_by_key["related_material"].Value),
+                ("Note", metadata_by_key["note"].Value),
+                ("Held by", metadata_by_key["held_by"].Value),
+                ("Legal status", metadata_by_key["legal_status"].Value),
                 (
                     "Restrictions on use",
                     (
@@ -1110,9 +1116,6 @@ class TestRecord:
                         f"{metadata_by_key['copyright_details'].Value}."
                     ),
                 ),
-                ("Note", metadata_by_key["note"].Value),
-                ("Held by", metadata_by_key["held_by"].Value),
-                ("Legal status", metadata_by_key["legal_status"].Value),
                 ("Language", metadata_by_key["language"].Value),
             ],
         )
@@ -1152,6 +1155,7 @@ class TestRecord:
             "held_by": ("held_by", "The National Archives, Kew"),
             "legal_status": ("legal_status", "Public record(s)"),
             "rights_copyright": ("rights_copyright", "Crown copyright"),
+            "copyright_details": ("copyright_details", "Some copyright detail"),
             "language": ("language", "English"),
         }
         for prop, value in metadata_values.values():
