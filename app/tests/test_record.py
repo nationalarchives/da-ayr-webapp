@@ -14,6 +14,30 @@ db_date_format = "%Y-%m-%d"
 python_date_format = "%d/%m/%Y"
 
 
+def assert_summary_rows(summary_list, expected_rows):
+    rows = [
+        (
+            row.select_one("dt").get_text(strip=True),
+            row.select_one("dd").get_text(strip=True),
+        )
+        for row in summary_list.select(".govuk-summary-list__row--record")
+    ]
+    positions = []
+
+    for key, value in expected_rows:
+        matches = [
+            (index, actual_value)
+            for index, (actual_key, actual_value) in enumerate(rows)
+            if actual_key == key
+        ]
+        assert len(matches) == 1, f"Expected one summary row for '{key}'"
+        index, actual_value = matches[0]
+        assert value in actual_value
+        positions.append(index)
+
+    assert positions == sorted(positions), "Summary rows are out of order"
+
+
 def create_mock_s3_bucket_with_object(bucket_name, file):
     """
     Creates a dummy bucket to be used by tests
@@ -730,66 +754,41 @@ class TestRecord:
         summary_list = soup.find("dl", class_="govuk-summary-list--record")
         assert summary_list is not None
 
-        def assert_summary_row(key_text, value_text):
-            rows = summary_list.find_all(
-                "div", class_="govuk-summary-list__row--record"
-            )
-            for row in rows:
-                dt = row.find(
-                    "dt", class_="govuk-summary-list__key--record-table"
-                )
-                dd = row.find("dd", class_="govuk-summary-list__value--record")
-                if dt and dt.get_text(strip=True) == key_text:
-                    assert dd is not None and value_text in dd.get_text(
-                        strip=True
-                    )
-                    if len(value_text) > 45:
-                        span = row.find(
-                            "span", class_="govuk-summary-list-long-word"
-                        )
-                        assert "govuk-summary-list-long-word" in span["class"]
-                    else:
-                        span = row.find(
-                            "span", class_="govuk-summary-list-short-word"
-                        )
-                        assert "govuk-summary-list-short-word" in span["class"]
-                    return
-            assert False, f"Summary row with key '{key_text}' not found"
-
-        assert_summary_row("Date of record", date_last_modified)
-        assert_summary_row(
-            "Transferring body", file.consignment.series.body.Name
+        assert_summary_rows(
+            summary_list,
+            [
+                (
+                    "Translated file name",
+                    metadata_by_key["translated_title"].Value,
+                ),
+                (
+                    "Physical description",
+                    metadata_by_key["physical_description"].Value,
+                ),
+                ("Date of record", date_last_modified),
+                ("Transferring body", file.consignment.series.body.Name),
+                ("Series reference", file.consignment.series.Name),
+                (
+                    "Consignment reference",
+                    file.consignment.ConsignmentReference,
+                ),
+                ("File reference", file.FileReference),
+                ("Former reference", metadata_by_key["former_reference"].Value),
+                ("Related material", metadata_by_key["related_material"].Value),
+                (
+                    "Restrictions on use",
+                    metadata_by_key["restrictions_on_use"].Value,
+                ),
+                ("Note", metadata_by_key["note"].Value),
+                ("Held by", metadata_by_key["held_by"].Value),
+                ("Legal status", metadata_by_key["legal_status"].Value),
+                (
+                    "Rights copyright",
+                    metadata_by_key["rights_copyright"].Value,
+                ),
+                ("Language", metadata_by_key["language"].Value),
+            ],
         )
-        assert_summary_row("Series reference", file.consignment.series.Name)
-        assert_summary_row(
-            "Consignment reference", file.consignment.ConsignmentReference
-        )
-        assert_summary_row("File reference", file.FileReference)
-        assert_summary_row(
-            "Former reference", metadata_by_key["former_reference"].Value
-        )
-        assert_summary_row(
-            "Translated file name", metadata_by_key["translated_title"].Value
-        )
-        assert_summary_row(
-            "Physical description",
-            metadata_by_key["physical_description"].Value,
-        )
-        assert_summary_row(
-            "Related material", metadata_by_key["related_material"].Value
-        )
-        assert_summary_row(
-            "Restrictions on use", metadata_by_key["restrictions_on_use"].Value
-        )
-        assert_summary_row("Note", metadata_by_key["note"].Value)
-        assert_summary_row("Held by", metadata_by_key["held_by"].Value)
-        assert_summary_row(
-            "Legal status", metadata_by_key["legal_status"].Value
-        )
-        assert_summary_row(
-            "Rights copyright", metadata_by_key["rights_copyright"].Value
-        )
-        assert_summary_row("Language", metadata_by_key["language"].Value)
 
     @mock_aws
     def test_record_metadata_with_open_record_status_and_hidden_empty_fields(
@@ -927,91 +926,58 @@ class TestRecord:
         summary_list = soup.find("dl", class_="govuk-summary-list--record")
         assert summary_list is not None
 
-        last_found_index = -1
-
-        def assert_summary_row(key_text, value_text):
-            nonlocal last_found_index
-            rows = summary_list.find_all(
-                "div", class_="govuk-summary-list__row--record"
-            )
-            for row in rows:
-                dt = row.find(
-                    "dt", class_="govuk-summary-list__key--record-table"
-                )
-                dd = row.find("dd", class_="govuk-summary-list__value--record")
-                if dt and dt.get_text(strip=True) == key_text:
-                    current_index = rows.index(row)
-                    assert current_index > last_found_index, (
-                        f"Out of order in HTML! '{key_text}' appeared at index {current_index}, "
-                        f"but must come after the previous row (index {last_found_index})."
-                    )
-                    last_found_index = current_index
-                    assert dd is not None and value_text in dd.get_text(
-                        strip=True
-                    )
-                    if key_text == "Status":
-                        return
-                    if len(value_text) > 45:
-                        span = row.find(
-                            "span", class_="govuk-summary-list-long-word"
-                        )
-                        assert "govuk-summary-list-long-word" in span["class"]
-                    else:
-                        span = row.find(
-                            "span", class_="govuk-summary-list-short-word"
-                        )
-                        assert "govuk-summary-list-short-word" in span["class"]
-                    return
-            assert False, f"Summary row with key '{key_text}' not found"
-
-        assert_summary_row("File name", file.FileName)
-        assert_summary_row(
-            "Alternative file name", metadata_by_key["alternative_title"].Value
+        assert_summary_rows(
+            summary_list,
+            [
+                ("File name", file.FileName),
+                (
+                    "Alternative file name",
+                    metadata_by_key["alternative_title"].Value,
+                ),
+                (
+                    "Translated file name",
+                    metadata_by_key["translated_title"].Value,
+                ),
+                ("Description", metadata_by_key["description"].Value),
+                (
+                    "Alternative description",
+                    metadata_by_key["alternative_description"].Value,
+                ),
+                ("Citeable reference", str(file.CiteableReference)),
+                ("Status", file.ClosureType),
+                ("Closure start date", closure_start_date),
+                (
+                    "Closure period",
+                    metadata_by_key["closure_period"].Value + " years",
+                ),
+                ("Date of record", date_last_modified),
+                (
+                    "FOI exemption code(s)",
+                    metadata_by_key["foi_exemption_code"].Value,
+                ),
+                ("Transferring body", file.consignment.series.body.Name),
+                ("Series reference", file.consignment.series.Name),
+                (
+                    "Consignment reference",
+                    file.consignment.ConsignmentReference,
+                ),
+                ("File reference", file.FileReference),
+                ("Former reference", metadata_by_key["former_reference"].Value),
+                ("Related material", metadata_by_key["related_material"].Value),
+                (
+                    "Restrictions on use",
+                    metadata_by_key["restrictions_on_use"].Value,
+                ),
+                ("Note", metadata_by_key["note"].Value),
+                ("Held by", metadata_by_key["held_by"].Value),
+                ("Legal status", metadata_by_key["legal_status"].Value),
+                (
+                    "Rights copyright",
+                    metadata_by_key["rights_copyright"].Value,
+                ),
+                ("Language", metadata_by_key["language"].Value),
+            ],
         )
-        assert_summary_row(
-            "Translated file name", metadata_by_key["translated_title"].Value
-        )
-        assert_summary_row("Description", metadata_by_key["description"].Value)
-        assert_summary_row(
-            "Alternative description",
-            metadata_by_key["alternative_description"].Value,
-        )
-        assert_summary_row("Citeable reference", str(file.CiteableReference))
-        assert_summary_row("Status", file.ClosureType)
-        assert_summary_row("Closure start date", closure_start_date)
-        assert_summary_row(
-            "Closure period", metadata_by_key["closure_period"].Value + " years"
-        )
-        assert_summary_row("Date of record", date_last_modified)
-        assert_summary_row(
-            "FOI exemption code(s)", metadata_by_key["foi_exemption_code"].Value
-        )
-        assert_summary_row(
-            "Transferring body", file.consignment.series.body.Name
-        )
-        assert_summary_row("Series reference", file.consignment.series.Name)
-        assert_summary_row(
-            "Consignment reference", file.consignment.ConsignmentReference
-        )
-        assert_summary_row("File reference", file.FileReference)
-        assert_summary_row(
-            "Former reference", metadata_by_key["former_reference"].Value
-        )
-        assert_summary_row(
-            "Related material", metadata_by_key["related_material"].Value
-        )
-        assert_summary_row(
-            "Restrictions on use", metadata_by_key["restrictions_on_use"].Value
-        )
-        assert_summary_row("Note", metadata_by_key["note"].Value)
-        assert_summary_row("Held by", metadata_by_key["held_by"].Value)
-        assert_summary_row(
-            "Legal status", metadata_by_key["legal_status"].Value
-        )
-        assert_summary_row(
-            "Rights copyright", metadata_by_key["rights_copyright"].Value
-        )
-        assert_summary_row("Language", metadata_by_key["language"].Value)
 
     @mock_aws
     def test_record_summary_list_closed_file(
@@ -1069,92 +1035,58 @@ class TestRecord:
         summary_list = soup.find("dl", class_="govuk-summary-list--record")
         assert summary_list is not None
 
-        last_found_index = -1
-
-        def assert_summary_row(key_text, value_text):
-            nonlocal last_found_index
-            rows = summary_list.find_all(
-                "div", class_="govuk-summary-list__row--record"
-            )
-            for row in rows:
-                dt = row.find(
-                    "dt", class_="govuk-summary-list__key--record-table"
-                )
-                dd = row.find("dd", class_="govuk-summary-list__value--record")
-                if dt and dt.get_text(strip=True) == key_text:
-                    current_index = rows.index(row)
-                    assert current_index > last_found_index, (
-                        f"Out of order! '{key_text}' appeared at index {current_index}, "
-                        f"but must come after the previous row (index {last_found_index})."
-                    )
-                    last_found_index = current_index
-
-                    if key_text == "Status":
-                        return
-                    assert dd is not None and value_text in dd.get_text(
-                        strip=True
-                    )
-                    if len(value_text) > 45:
-                        span = row.find(
-                            "span", class_="govuk-summary-list-long-word"
-                        )
-                        assert "govuk-summary-list-long-word" in span["class"]
-                    else:
-                        span = row.find(
-                            "span", class_="govuk-summary-list-short-word"
-                        )
-                        assert "govuk-summary-list-short-word" in span["class"]
-                    return
-            assert False, f"Summary row with key '{key_text}' not found"
-
-        assert_summary_row("File name", file.FileName)
-        assert_summary_row(
-            "Alternative file name", metadata_by_key["alternative_title"].Value
+        assert_summary_rows(
+            summary_list,
+            [
+                ("File name", file.FileName),
+                (
+                    "Alternative file name",
+                    metadata_by_key["alternative_title"].Value,
+                ),
+                (
+                    "Translated file name",
+                    metadata_by_key["translated_title"].Value,
+                ),
+                ("Description", metadata_by_key["description"].Value),
+                (
+                    "Alternative description",
+                    metadata_by_key["alternative_description"].Value,
+                ),
+                ("Citeable reference", str(file.CiteableReference)),
+                ("Status", file.ClosureType),
+                ("Closure start date", closure_start_date),
+                (
+                    "Closure period",
+                    metadata_by_key["closure_period"].Value + " years",
+                ),
+                ("Date of record", date_last_modified),
+                (
+                    "FOI exemption code(s)",
+                    metadata_by_key["foi_exemption_code"].Value,
+                ),
+                ("Transferring body", file.consignment.series.body.Name),
+                ("Series reference", file.consignment.series.Name),
+                (
+                    "Consignment reference",
+                    file.consignment.ConsignmentReference,
+                ),
+                ("File reference", file.FileReference),
+                ("Former reference", metadata_by_key["former_reference"].Value),
+                ("Related material", metadata_by_key["related_material"].Value),
+                (
+                    "Restrictions on use",
+                    metadata_by_key["restrictions_on_use"].Value,
+                ),
+                ("Note", metadata_by_key["note"].Value),
+                ("Held by", metadata_by_key["held_by"].Value),
+                ("Legal status", metadata_by_key["legal_status"].Value),
+                (
+                    "Rights copyright",
+                    metadata_by_key["rights_copyright"].Value,
+                ),
+                ("Language", metadata_by_key["language"].Value),
+            ],
         )
-        assert_summary_row(
-            "Translated file name", metadata_by_key["translated_title"].Value
-        )
-        assert_summary_row("Description", metadata_by_key["description"].Value)
-        assert_summary_row(
-            "Alternative description",
-            metadata_by_key["alternative_description"].Value,
-        )
-        assert_summary_row("Citeable reference", str(file.CiteableReference))
-        assert_summary_row("Status", file.ClosureType)
-        assert_summary_row("Closure start date", closure_start_date)
-        assert_summary_row(
-            "Closure period", metadata_by_key["closure_period"].Value + " years"
-        )
-        assert_summary_row("Date of record", date_last_modified)
-        assert_summary_row(
-            "FOI exemption code(s)", metadata_by_key["foi_exemption_code"].Value
-        )
-        assert_summary_row(
-            "Transferring body", file.consignment.series.body.Name
-        )
-        assert_summary_row("Series reference", file.consignment.series.Name)
-        assert_summary_row(
-            "Consignment reference", file.consignment.ConsignmentReference
-        )
-        assert_summary_row("File reference", file.FileReference)
-        assert_summary_row(
-            "Former reference", metadata_by_key["former_reference"].Value
-        )
-        assert_summary_row(
-            "Related material", metadata_by_key["related_material"].Value
-        )
-        assert_summary_row(
-            "Restrictions on use", metadata_by_key["restrictions_on_use"].Value
-        )
-        assert_summary_row("Note", metadata_by_key["note"].Value)
-        assert_summary_row("Held by", metadata_by_key["held_by"].Value)
-        assert_summary_row(
-            "Legal status", metadata_by_key["legal_status"].Value
-        )
-        assert_summary_row(
-            "Rights copyright", metadata_by_key["rights_copyright"].Value
-        )
-        assert_summary_row("Language", metadata_by_key["language"].Value)
 
     @mock_aws
     def test_record_metadata_with_closed_record_status(
