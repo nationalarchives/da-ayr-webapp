@@ -545,7 +545,6 @@ def test_add_text_content_proactive_conversion_extract_failure(caplog):
         )
 
 
-
 def test_max_test_content_bytes_is_95_mib():
     assert MAX_TEXT_CONTENT_BYTES == 95 * 1024 * 1024
 
@@ -571,7 +570,7 @@ def _pdf_file():
 @pytest.mark.parametrize("text", ["a" * 9, "a" * 10])
 def test_add_text_content_keeps_text_at_or_under_the_limit(
     small_text_limit, mock_extract_text, caplog, text
-    ):
+):
     mock_extract_text.return_value = text
 
     with caplog.at_level("WARNING"):
@@ -586,8 +585,8 @@ def test_add_text_content_keeps_text_at_or_under_the_limit(
 
 
 def test_add_text_content_removes_text_over_limit(
-        small_text_limit, mock_extract_text, caplog
-        ):
+    small_text_limit, mock_extract_text, caplog
+):
     mock_extract_text.return_value = "a" * 11
 
     with caplog.at_level("INFO"):
