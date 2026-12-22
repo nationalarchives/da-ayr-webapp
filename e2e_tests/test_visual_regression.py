@@ -1,5 +1,7 @@
+from pathlib import Path
+
 import pytest
-from playwright.sync_api import Page
+from playwright.sync_api import Page, expect
 
 from .utils.assertions import assert_matches_snapshot
 
@@ -41,11 +43,6 @@ from .utils.assertions import assert_matches_snapshot
         (
             "/search/results?query=a",
             "search_results.png",
-            {"width": 1280, "height": 4000},
-        ),
-        (
-            "/record/123e4567-e89b-12d3-a456-426614174000",
-            "record.png",
             {"width": 1280, "height": 4000},
         ),
         (
@@ -126,11 +123,6 @@ def test_css_no_visual_regression(
             {"width": 390, "height": 5000},
         ),
         (
-            "/record/123e4567-e89b-12d3-a456-426614174000",
-            "record_mobile.png",
-            {"width": 390, "height": 5000},
-        ),
-        (
             "/does-not-exist-404",
             "404.png",
             {"width": 390, "height": 5000},
@@ -155,3 +147,67 @@ def test_css_no_visual_regression_mobile(
     assert_matches_snapshot(
         snapshot, device="mobile", page_name=f"{browser_name}-{screenshot_file}"
     )
+
+
+@pytest.mark.parametrize(
+    "snapshot_device,viewport",
+    [
+        ("desktop", {"width": 1280, "height": 4000}),
+        ("mobile", {"width": 390, "height": 5000}),
+    ],
+)
+@pytest.mark.parametrize(
+    "java_script_enabled", [False, True], ids=["js-off", "js-on"]
+)
+def test_css_record_visual_regression(
+    aau_user_page: Page,
+    base_url,
+    browser_context_args,
+    browser_name,
+    snapshot_device,
+    viewport,
+    java_script_enabled,
+):
+    browser = aau_user_page.context.browser
+    context = browser.new_context(
+        **{
+            **browser_context_args,
+            "storage_state": aau_user_page.context.storage_state(),
+            "viewport": viewport,
+            "java_script_enabled": java_script_enabled,
+        }
+    )
+    try:
+        page = context.new_page()
+        url = f"{base_url}/record/123e4567-e89b-12d3-a456-426614174000"
+        if java_script_enabled:
+            page.goto(url, wait_until="networkidle")
+        else:
+            with page.expect_response(
+                lambda response: (
+                    response.request.resource_type == "image"
+                    and response.headers.get("content-type", "").startswith(
+                        "image/webp"
+                    )
+                )
+            ) as image_response:
+                page.goto(url, wait_until="networkidle")
+            assert image_response.value.ok
+        fallback = page.locator("#image-fallback")
+        if java_script_enabled:
+            expect(fallback).not_to_have_attribute("open", "")
+            expect(page.locator("#uv canvas").first).to_be_visible()
+        else:
+            expect(fallback).to_have_attribute("open", "")
+            expect(fallback.locator("img")).to_be_visible()
+        snapshot = page.screenshot(full_page=True, type="png")
+        mode = "on" if java_script_enabled else "off"
+        snapshot_name = f"{browser_name}-record-js-{mode}.png"
+        assert (Path("snapshots") / snapshot_device / snapshot_name).is_file()
+        assert_matches_snapshot(
+            snapshot,
+            device=snapshot_device,
+            page_name=snapshot_name,
+        )
+    finally:
+        context.close()
