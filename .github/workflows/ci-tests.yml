@@ -93,6 +93,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - name: webapp
+            context: .
           - name: opensearch-indexer
             context: .
             dockerfile: data_management/opensearch_indexer/Dockerfile
