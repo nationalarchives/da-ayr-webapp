@@ -7,6 +7,7 @@ from flask import Flask
 
 from app.main.util.render_utils import (
     _open_pdf,
+    format_restrictions_on_use,
     generate_breadcrumb_values,
     get_download_filename,
     get_file_extension,
@@ -15,6 +16,60 @@ from app.main.util.render_utils import (
 )
 
 RENDER_UTILS_LOGGER = "app.main.util.render_utils"
+
+
+@pytest.mark.parametrize(
+    "rights_copyright, restrictions_on_use, copyright_details, expected",
+    [
+        (None, None, None, None),
+        (" Crown copyright ", None, None, ["Copyright: Crown copyright."]),
+        (
+            None,
+            "May be used under licence",
+            None,
+            ["May be used under licence."],
+        ),
+        (None, None, "Some details.", ["Some details."]),
+        (
+            "Crown copyright",
+            "May be used under licence",
+            None,
+            ["Copyright: Crown copyright.", "May be used under licence."],
+        ),
+        (
+            "Crown copyright",
+            None,
+            "Some details.",
+            ["Copyright: Crown copyright.", "Some details."],
+        ),
+        (
+            None,
+            "May be used under licence",
+            "Some details.",
+            ["May be used under licence.", "Some details."],
+        ),
+        (
+            " Crown copyright ",
+            "May be used under licence",
+            "Some details.",
+            [
+                "Copyright: Crown copyright.",
+                "May be used under licence.",
+                "Some details.",
+            ],
+        ),
+        (" ", "", None, None),
+    ],
+)
+def test_format_restrictions_on_use(
+    rights_copyright, restrictions_on_use, copyright_details, expected
+):
+    assert (
+        format_restrictions_on_use(
+            rights_copyright, restrictions_on_use, copyright_details
+        )
+        == expected
+    )
 
 
 def _make_pdf_with_text(text: str) -> bytes:

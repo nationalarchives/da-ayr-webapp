@@ -76,13 +76,14 @@ class TestGetFileMetadata:
                 ].Value,
                 "description_physical": physical_description.Value,
                 "related_material": record_files[1]["related_material"].Value,
-                "restrictions_on_use": record_files[1][
-                    "restrictions_on_use"
-                ].Value,
                 "note": record_files[1]["note"].Value,
                 "held_by": record_files[1]["held_by"].Value,
                 "legal_status": record_files[1]["legal_status"].Value,
                 "rights_copyright": record_files[1]["rights_copyright"].Value,
+                "restrictions_on_use": record_files[1][
+                    "restrictions_on_use"
+                ].Value,
+                "copyright_details": None,
                 "language": record_files[1]["language"].Value,
                 "transferring_body": file.consignment.series.body.Name,
                 "series": file.consignment.series.Name,
@@ -130,13 +131,14 @@ class TestGetFileMetadata:
                 ].Value,
                 "description_physical": None,
                 "related_material": record_files[3]["related_material"].Value,
-                "restrictions_on_use": record_files[3][
-                    "restrictions_on_use"
-                ].Value,
                 "note": record_files[3]["note"].Value,
                 "held_by": record_files[3]["held_by"].Value,
                 "legal_status": record_files[3]["legal_status"].Value,
                 "rights_copyright": record_files[3]["rights_copyright"].Value,
+                "restrictions_on_use": record_files[3][
+                    "restrictions_on_use"
+                ].Value,
+                "copyright_details": None,
                 "language": record_files[3]["language"].Value,
                 "transferring_body": file.consignment.series.body.Name,
                 "series": file.consignment.series.Name,
@@ -286,3 +288,25 @@ class TestGetFileMetadata:
         result = get_file_metadata(file_id=file.FileId)
 
         assert result["restrictions_on_use"] is None
+
+    def test_get_file_metadata_returns_copyright_metadata_fields(
+        self, client: FlaskClient, record_files
+    ):
+        file = record_files[1]["file_object"]
+        FileMetadataFactory(
+            file=file,
+            PropertyName="copyright_details",
+            Value="Additional copyright details",
+        )
+
+        result = get_file_metadata(file_id=file.FileId)
+
+        assert (
+            result["rights_copyright"]
+            == record_files[1]["rights_copyright"].Value
+        )
+        assert (
+            result["restrictions_on_use"]
+            == record_files[1]["restrictions_on_use"].Value
+        )
+        assert result["copyright_details"] == "Additional copyright details"

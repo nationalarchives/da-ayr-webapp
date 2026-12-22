@@ -49,6 +49,11 @@ from .utils.assertions import assert_matches_snapshot
             {"width": 1280, "height": 4000},
         ),
         (
+            "/record/5e1e2f6c-f6db-40fb-a83b-c2c33aaeb024",
+            "record_single_restriction.png",
+            {"width": 1280, "height": 4000},
+        ),
+        (
             "/does-not-exist-404",
             "404.png",
             {"width": 1280, "height": 4000},
@@ -128,6 +133,11 @@ def test_css_no_visual_regression(
         (
             "/record/123e4567-e89b-12d3-a456-426614174000",
             "record_mobile.png",
+            {"width": 390, "height": 5000},
+        ),
+        (
+            "/record/5e1e2f6c-f6db-40fb-a83b-c2c33aaeb024",
+            "record_single_restriction_mobile.png",
             {"width": 390, "height": 5000},
         ),
         (
