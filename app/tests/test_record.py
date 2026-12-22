@@ -20,7 +20,7 @@ def assert_summary_rows(summary_list, expected_rows):
             row.select_one("dt").get_text(strip=True),
             row.select_one("dd").get_text(strip=True),
         )
-        for row in summary_list.select(".govuk-summary-list__row--record")
+        for row in summary_list.select(":scope > div")
     ]
     positions = []
 
