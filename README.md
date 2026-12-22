@@ -764,6 +764,14 @@ If you have changed the webapp's dependencies and need to rebuild the image firs
 
 ## Testing
 
+Test the behavior of the layer under test:
+
+- Route and template tests should assert user-visible semantics and stable HTML structure, such as labels, values, ordering, and whether content is present. Avoid coupling them to presentation-only classes.
+- Assert class names where they are an application contract, such as a JavaScript hook or a class with a tested styling effect.
+- Cover layout, wrapping, responsive behavior, and other visual contracts with component, browser, or visual regression tests rather than inferring them from class names in route tests.
+
+This keeps routine markup or styling refactors from breaking unrelated behavior tests while retaining focused coverage for visual and interactive behavior.
+
 ### Unit and Integration tests
 
 For running flask app tests, we have the `client` fixture which uses the `app` fixture which utilises `TestingConfig` as discussed above.
