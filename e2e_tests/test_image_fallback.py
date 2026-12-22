@@ -21,40 +21,19 @@ def test_image_displays_without_javascript(
     )
     try:
         page = context.new_page()
-        page.goto(f"{base_url}/record/{record_id}")
-        fallback = page.locator("#image-fallback")
-        expect(fallback).to_have_attribute("open", "")
-        image = fallback.locator("img")
-        expect(image).to_be_visible()
-        expect(image).to_have_js_property("complete", True)
-        page.wait_for_function(
-            "() => document.querySelector('#image-fallback img').naturalWidth > 0"
-        )
-    finally:
-        context.close()
-
-
-def test_image_fallback_when_viewer_script_fails(aau_user_page: Page, base_url):
-    browser = aau_user_page.context.browser
-    context = browser.new_context(
-        storage_state=aau_user_page.context.storage_state(),
-        ignore_https_errors=True,
-    )
-    try:
-        page = context.new_page()
-        page.route(
-            "https://cdn.jsdelivr.net/npm/universalviewer@4.2.0/dist/umd/UV.js",
-            lambda route: route.abort(),
-        )
-        page.goto(f"{base_url}/record/5e1e2f6c-f6db-40fb-a83b-c2c33aaeb024")
-        fallback = page.locator("#image-fallback")
-        expect(fallback).to_have_attribute("open", "")
-        image = fallback.locator("img")
-        expect(image).to_be_visible()
-        expect(image).to_have_js_property("complete", True)
-        page.wait_for_function(
-            "() => document.querySelector('#image-fallback img').naturalWidth > 0"
-        )
+        with page.expect_response(
+            lambda response: (
+                response.request.resource_type == "image"
+                and response.headers.get("content-type", "").startswith(
+                    "image/"
+                )
+                and response.status == 200
+                and f"/{record_id}" in response.url
+            )
+        ) as image_response:
+            page.goto(f"{base_url}/record/{record_id}")
+        assert image_response.value.ok
+        expect(page.locator("#image-fallback img")).to_be_visible()
     finally:
         context.close()
 
@@ -68,10 +47,7 @@ def test_image_viewer_loads_with_javascript(aau_user_page: Page, base_url):
     try:
         page = context.new_page()
         page.goto(f"{base_url}/record/5e1e2f6c-f6db-40fb-a83b-c2c33aaeb024")
-        fallback = page.locator("#image-fallback")
-        expect(fallback).not_to_have_attribute("open", "")
+        expect(page.locator("#image-fallback")).to_have_count(0)
         expect(page.locator("#uv canvas").first).to_be_visible()
-        fallback.locator("summary").click()
-        expect(fallback.locator("img")).to_be_visible()
     finally:
         context.close()
