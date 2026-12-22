@@ -16,14 +16,12 @@ class TestBanners:
         return self.template.make_module()
 
     @pytest.mark.parametrize(
-        "variant, heading, message, link_text, link_href, expected_class, expected_heading, expected_message",
+        "variant, heading, message, expected_class, expected_heading, expected_message",
         [
             (
                 "",
                 "Default Heading",
                 "Default message",
-                "",
-                "",
                 "ayr-alert-banner--",
                 "Default Heading",
                 "Default message",
@@ -32,8 +30,6 @@ class TestBanners:
                 "error",
                 "Error Heading",
                 "This is an error!",
-                "",
-                "",
                 "ayr-alert-banner--error",
                 "Error Heading",
                 "This is an error!",
@@ -42,21 +38,17 @@ class TestBanners:
                 "success",
                 "Success Heading",
                 "This is a success!",
-                "",
-                "",
                 "ayr-alert-banner--success",
                 "Success Heading",
                 "This is a success!",
             ),
         ],
     )
-    def test_alert_banner(
+    def test_alert_banner_without_link(
         self,
         variant,
         heading,
         message,
-        link_text,
-        link_href,
         expected_class,
         expected_heading,
         expected_message,
@@ -66,8 +58,6 @@ class TestBanners:
             variant=variant,
             heading=heading,
             message=message,
-            link_text=link_text,
-            link_href=link_href,
         )
         soup = BeautifulSoup(rendered, "html.parser")
 
@@ -92,12 +82,25 @@ class TestBanners:
         link_tag = alert_banner.find(
             "a", class_="govuk-link govuk-link--no-visited-state"
         )
-        if link_text and link_href:
-            assert link_tag is not None
-            assert link_tag.get_text(strip=True) == link_text
-            assert link_tag["href"] == link_href
-        else:
-            assert link_tag is None
+        assert link_tag is None
+
+    def test_alert_banner_with_link(self):
+        """Test the alert_banner macro with a link."""
+        rendered = self.macros.alert_banner(
+            heading="Support Heading",
+            message="Contact us by email:",
+            link_text="support@example.com",
+            link_href="mailto:support@example.com",
+        )
+        soup = BeautifulSoup(rendered, "html.parser")
+
+        link_tag = soup.select_one(
+            ".ayr-alert-banner a.govuk-link.govuk-link--no-visited-state"
+        )
+
+        assert link_tag is not None
+        assert link_tag.get_text(strip=True) == "support@example.com"
+        assert link_tag["href"] == "mailto:support@example.com"
 
     @pytest.mark.parametrize(
         "heading, link_text, link_href, expected_heading, expected_link_text, expected_link_href",
