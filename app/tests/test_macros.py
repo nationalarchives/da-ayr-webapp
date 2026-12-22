@@ -44,7 +44,7 @@ class TestBanners:
             ),
         ],
     )
-    def test_alert_banner(
+    def test_alert_banner_without_link(
         self,
         variant,
         heading,
@@ -55,7 +55,9 @@ class TestBanners:
     ):
         """Test the alert_banner macro."""
         rendered = self.macros.alert_banner(
-            variant=variant, heading=heading, message=message
+            variant=variant,
+            heading=heading,
+            message=message,
         )
         soup = BeautifulSoup(rendered, "html.parser")
 
@@ -72,7 +74,34 @@ class TestBanners:
         assert heading_tag.text == expected_heading
 
         assert message_tag is not None
-        assert message_tag.text == expected_message
+        actual_message = (
+            " ".join(message_tag.get_text().split()).rstrip(".").strip()
+        )
+        assert actual_message == expected_message.rstrip(".")
+
+        link_tag = alert_banner.find(
+            "a", class_="govuk-link govuk-link--no-visited-state"
+        )
+        assert link_tag is None
+
+    def test_alert_banner_with_link(self):
+        """Test the alert_banner macro with a link."""
+        rendered = self.macros.alert_banner(
+            heading="Support Heading",
+            message="Contact us by email:",
+            link_text="support@example.com",
+            link_href="mailto:support@example.com",
+        )
+        soup = BeautifulSoup(rendered, "html.parser")
+
+        link_tag = soup.select_one(
+            ".ayr-alert-banner a.govuk-link.govuk-link--no-visited-state"
+        )
+
+        assert link_tag is not None
+        assert link_tag.get_text(strip=True) == "support@example.com"
+        assert link_tag["href"] == "mailto:support@example.com"
+        assert link_tag["target"] == "_blank"
 
     @pytest.mark.parametrize(
         "heading, link_text, link_href, expected_heading, expected_link_text, expected_link_href",
@@ -132,3 +161,4 @@ class TestBanners:
         assert link_tag is not None
         assert link_tag.text == expected_link_text
         assert link_tag["href"] == expected_link_href
+        assert link_tag["target"] == "_blank"

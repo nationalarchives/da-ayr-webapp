@@ -1,6 +1,6 @@
 from datetime import date, datetime
 from unittest.mock import Mock, patch
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 import boto3
 from bs4 import BeautifulSoup
@@ -403,8 +403,34 @@ class TestRecord:
         html = response.data.decode()
 
         soup = BeautifulSoup(html, "html.parser")
-        banner = soup.find("h2", string="Unable to display this record")
+        banner = soup.find("h2", string="We cannot display this file")
         assert banner is not None
+
+        link_tag = soup.select_one(
+            ".ayr-alert-banner a.govuk-link--no-visited-state"
+        )
+        assert link_tag is not None
+        assert (
+            link_tag.get_text(strip=True)
+            == "digitalarchivingaccess@nationalarchives.gov.uk"
+        )
+        assert link_tag["target"] == "_blank"
+        mailto_url = urlparse(link_tag["href"])
+        assert mailto_url.scheme == "mailto"
+        assert (
+            mailto_url.path == "digitalarchivingaccess@nationalarchives.gov.uk"
+        )
+        record_url = (
+            f"{response.request.host_url.rstrip('/')}{self.route_url}/"
+            f"{file.FileId}#record-view"
+        )
+        assert parse_qs(mailto_url.query) == {
+            "subject": ["Help viewing file"],
+            "body": [
+                "Could you help me view this file in Access Your Records?\n\n"
+                f"{file.FileName}\n{record_url}"
+            ],
+        }
 
     @mock_aws
     def test_record_record_alert_banner_is_visible_when_unsupported_file_extension_no_ffid_metadata(
@@ -435,7 +461,7 @@ class TestRecord:
         html = response.data.decode()
 
         soup = BeautifulSoup(html, "html.parser")
-        banner = soup.find("h2", string="Unable to display this record")
+        banner = soup.find("h2", string="We cannot display this file")
         assert banner is not None
 
     @mock_aws
@@ -464,7 +490,7 @@ class TestRecord:
         html = response.data.decode()
 
         soup = BeautifulSoup(html, "html.parser")
-        banner = soup.find("h2", string="Unable to display this record")
+        banner = soup.find("h2", string="We cannot display this file")
         assert banner is None
 
     @mock_aws
@@ -494,7 +520,7 @@ class TestRecord:
         html = response.data.decode()
 
         soup = BeautifulSoup(html, "html.parser")
-        banner = soup.find("h2", string="Unable to display this record")
+        banner = soup.find("h2", string="We cannot display this file")
         assert banner is not None
 
     @mock_aws
@@ -523,7 +549,7 @@ class TestRecord:
         html = response.data.decode()
 
         soup = BeautifulSoup(html, "html.parser")
-        banner = soup.find("h2", string="Unable to display this record")
+        banner = soup.find("h2", string="We cannot display this file")
         assert banner is None
 
     def test_record_standard_user_with_perms_can_download_record_without_citeable_reference(

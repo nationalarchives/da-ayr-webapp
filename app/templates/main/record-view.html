@@ -61,7 +61,11 @@
         </div>
     {% else %}
         <div class="record-view__banner-container">
-            {{ alert_banner('error', 'Unable to display this record', 'We cannot currently render this file type.') }}
+            {% set subject = "Help viewing file" %}
+            {% set record_url = url_for('main.record', record_id=record['file_id'], _external=True) ~ '#record-view' %}
+            {% set body = "Could you help me view this file in Access Your Records?\n\n" ~ record['file_name'] ~ "\n" ~ record_url %}
+            {% set href = "mailto:digitalarchivingaccess@nationalarchives.gov.uk?subject=" ~ (subject | urlencode) ~ "&body=" ~ (body | urlencode) %}
+            {{ alert_banner('', 'We cannot display this file', 'If you need help viewing this, email', 'digitalarchivingaccess@nationalarchives.gov.uk', href) }}
         </div>
     {% endif %}
 </div>
