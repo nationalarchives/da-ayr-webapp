@@ -12,6 +12,7 @@ Required environment variables:
     AWS_ENDPOINT_URL, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, RECORD_BUCKET_NAME
     OPEN_SEARCH_HOST, OPEN_SEARCH_USERNAME, OPEN_SEARCH_PASSWORD
     OPEN_SEARCH_CA_CERTS, OPEN_SEARCH_TIMEOUT (optional, defaults to 60)
+    OPENSEARCH_MAX_REQUESTS_PER_SECOND (optional, defaults to unlimited)
 """
 
 import logging

@@ -4,12 +4,14 @@ from unittest import mock
 from uuid import uuid4
 
 import boto3
+import opensearch_indexer.index_consignment.bulk_index_consignment as bulk_index_module
 import pytest
 import sqlalchemy
 import sqlalchemy.exc
 from moto import mock_aws
 from opensearch_indexer.index_consignment.bulk_index_consignment import (
     ConsignmentBulkIndexError,
+    RateLimitedRequestsHttpConnection,
     bulk_index_consignment,
     bulk_index_files_in_opensearch,
     construct_documents,
@@ -31,6 +33,44 @@ from data_management.conftest import (
     File,
     Series,
 )
+
+
+def test_rate_limited_connection_paces_requests(monkeypatch):
+    monkeypatch.setenv("OPENSEARCH_MAX_REQUESTS_PER_SECOND", "2")
+    monkeypatch.setattr(bulk_index_module, "_next_opensearch_request_at", 0.0)
+    now = [0.0]
+    delays = []
+
+    monkeypatch.setattr(bulk_index_module.time, "monotonic", lambda: now[0])
+
+    def sleep(delay):
+        delays.append(delay)
+        now[0] += delay
+
+    monkeypatch.setattr(bulk_index_module.time, "sleep", sleep)
+    connection = RateLimitedRequestsHttpConnection.__new__(
+        RateLimitedRequestsHttpConnection
+    )
+
+    with mock.patch.object(
+        RequestsHttpConnection, "perform_request", return_value=None
+    ) as perform_request:
+        connection.perform_request("POST", "/_bulk")
+        connection.perform_request("POST", "/_bulk")
+
+    assert delays == [0.5]
+    assert perform_request.call_count == 2
+
+
+@pytest.mark.parametrize("rate", ["invalid", "0", "inf"])
+def test_rate_limit_rejects_invalid_values(monkeypatch, rate):
+    monkeypatch.setenv("OPENSEARCH_MAX_REQUESTS_PER_SECOND", rate)
+
+    with pytest.raises(
+        ValueError,
+        match="OPENSEARCH_MAX_REQUESTS_PER_SECOND must be a positive finite number",
+    ):
+        bulk_index_module._rate_limit_opensearch_request()
 
 
 @mock.patch(
@@ -141,7 +181,7 @@ def test_index_file_content_and_metadata_in_opensearch(
         use_ssl=True,
         verify_certs=True,
         ca_certs=None,
-        connection_class=RequestsHttpConnection,
+        connection_class=RateLimitedRequestsHttpConnection,
     )
     mock_streaming_bulk.assert_called_once_with(
         mock_open_search.return_value,
@@ -298,7 +338,7 @@ def test_index_file_content_and_metadata_in_opensearch_with_document_indexing_er
         use_ssl=True,
         verify_certs=True,
         ca_certs=None,
-        connection_class=RequestsHttpConnection,
+        connection_class=RateLimitedRequestsHttpConnection,
     )
     mock_streaming_bulk.assert_called_once_with(
         mock_open_search.return_value,
@@ -369,7 +409,7 @@ def test_index_file_content_and_metadata_in_opensearch_with_bulk_api_exception(
         use_ssl=True,
         verify_certs=True,
         ca_certs=None,
-        connection_class=RequestsHttpConnection,
+        connection_class=RateLimitedRequestsHttpConnection,
     )
     mock_streaming_bulk.assert_called_once_with(
         mock_open_search.return_value,
@@ -762,6 +802,14 @@ def test_reindex_consignment_metadata_uses_partial_updates(
     assert updated_count == 1
     mock_fetch_files.assert_called_once_with(
         "consignment-reference", "postgresql://test"
+    )
+    mock_open_search.assert_called_once_with(
+        "https://opensearch.test",
+        http_auth=("user", "password"),
+        use_ssl=True,
+        verify_certs=True,
+        ca_certs=None,
+        connection_class=RateLimitedRequestsHttpConnection,
     )
     actions = list(mock_streaming_bulk.call_args.args[1])
     assert actions == [

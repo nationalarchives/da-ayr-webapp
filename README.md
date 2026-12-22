@@ -521,6 +521,8 @@ We also have a way to do this for all files in a postgres database with `data_ma
 
 To refresh metadata on existing OpenSearch documents without downloading files or re-extracting their text, run the AWS indexer with `INDEXER_TYPE=METADATA`. It updates all consignments found in the record bucket using partial document updates. Set `METADATA_KEY` to a top-level OpenSearch field (for example, `consignment_transfer_complete_date`) to update only that field; leave it unset to refresh all metadata fields.
 
+Set `OPENSEARCH_MAX_REQUESTS_PER_SECOND` to a positive number to cap OpenSearch requests during full or metadata re-indexing; it is unlimited when unset.
+
 ## DRI to AYR data migration
 
 The DRI-to-AYR pipeline reads DRI record JSON and digital files, builds AYR
