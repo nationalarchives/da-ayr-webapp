@@ -14,14 +14,18 @@ db_date_format = "%Y-%m-%d"
 python_date_format = "%d/%m/%Y"
 
 
-def assert_summary_rows(summary_list, expected_rows):
-    rows = [
+def get_summary_rows(summary_list):
+    return [
         (
             row.select_one("dt").get_text(strip=True),
             row.select_one("dd").get_text(strip=True),
         )
         for row in summary_list.select(":scope > div")
     ]
+
+
+def assert_summary_rows(summary_list, expected_rows):
+    rows = get_summary_rows(summary_list)
     positions = []
 
     for key, value in expected_rows:
@@ -36,6 +40,16 @@ def assert_summary_rows(summary_list, expected_rows):
         positions.append(index)
 
     assert positions == sorted(positions), "Summary rows are out of order"
+
+
+def assert_summary_fields_visible(summary_list, expected_fields):
+    fields = [key for key, _ in get_summary_rows(summary_list)]
+    assert all(field in fields for field in expected_fields)
+
+
+def assert_summary_fields_hidden(summary_list, hidden_fields):
+    fields = [key for key, _ in get_summary_rows(summary_list)]
+    assert all(field not in fields for field in hidden_fields)
 
 
 def create_mock_s3_bucket_with_object(bucket_name, file):
@@ -823,51 +837,39 @@ class TestRecord:
         summary_list = soup.find("dl", class_="govuk-summary-list--record")
         assert summary_list is not None
 
-        summary_list_text = summary_list.get_text(strip=True)
-
-        expected_fields = [
-            "File name",
-            "Description",
-            "Status",
-            "Date of record",
-            "Transferring body",
-            "Series reference",
-            "Consignment reference",
-            "File reference",
-        ]
-        for field in expected_fields:
-            assert field in summary_list_text, (
-                f"Expected field '{field}' to be visible for an open record"
-            )
-
-        closed_only_fields = [
-            "Alternative file name",
-            "Alternative description",
-            "Opening date",
-            "Closure start date",
-            "Closure period",
-            "FOI exemption code(s)",
-        ]
-        for field in closed_only_fields:
-            assert field not in summary_list_text, (
-                f"Field '{field}' should not be visible for a purely open record"
-            )
-
-        hidden_empty_fields = [
-            "Former reference",
-            "Translated file name",
-            "Related material",
-            "Restrictions on use",
-            "Note",
-            "Held by",
-            "Legal status",
-            "Rights copyright",
-            "Language",
-        ]
-        for field in hidden_empty_fields:
-            assert field not in summary_list_text, (
-                f"Empty field '{field}' should be hidden because it has no value"
-            )
+        assert_summary_fields_visible(
+            summary_list,
+            [
+                "File name",
+                "Description",
+                "Status",
+                "Date of record",
+                "Transferring body",
+                "Series reference",
+                "Consignment reference",
+                "File reference",
+            ],
+        )
+        assert_summary_fields_hidden(
+            summary_list,
+            [
+                "Alternative file name",
+                "Alternative description",
+                "Opening date",
+                "Closure start date",
+                "Closure period",
+                "FOI exemption code(s)",
+                "Former reference",
+                "Translated file name",
+                "Related material",
+                "Restrictions on use",
+                "Note",
+                "Held by",
+                "Legal status",
+                "Rights copyright",
+                "Language",
+            ],
+        )
 
     @mock_aws
     def test_record_summary_list_open_closed_before_file(
@@ -1141,52 +1143,34 @@ class TestRecord:
         summary_list = soup.find("dl", class_="govuk-summary-list--record")
         assert summary_list is not None
 
-        summary_list_text = summary_list.get_text(strip=True)
-
-        rows = summary_list.find_all(
-            "div", class_="govuk-summary-list__row--record"
+        assert_summary_rows(summary_list, [("Status", file.ClosureType)])
+        assert_summary_fields_visible(
+            summary_list,
+            [
+                "File name",
+                "Alternative file name",
+                "Description",
+                "Alternative description",
+                "Status",
+                "Closure start date",
+                "Closure period",
+                "Date of record",
+                "FOI exemption code(s)",
+                "Transferring body",
+                "Series reference",
+                "Consignment reference",
+                "File reference",
+                "Former reference",
+                "Translated file name",
+                "Related material",
+                "Restrictions on use",
+                "Note",
+                "Held by",
+                "Legal status",
+                "Rights copyright",
+                "Language",
+            ],
         )
-        status_row_found = False
-        for row in rows:
-            dt = row.find("dt", class_="govuk-summary-list__key--record-table")
-            dd = row.find("dd", class_="govuk-summary-list__value--record")
-            if dt and dt.get_text(strip=True) == "Status":
-                assert dd is not None
-                assert file.ClosureType in dd.get_text(strip=True), (
-                    "Status field value should be 'Closed'"
-                )
-                status_row_found = True
-                break
-        assert status_row_found, "Status row not found in summary list"
-
-        expected_fields = [
-            "File name",
-            "Alternative file name",
-            "Description",
-            "Alternative description",
-            "Status",
-            "Closure start date",
-            "Closure period",
-            "Date of record",
-            "FOI exemption code(s)",
-            "Transferring body",
-            "Series reference",
-            "Consignment reference",
-            "File reference",
-            "Former reference",
-            "Translated file name",
-            "Related material",
-            "Restrictions on use",
-            "Note",
-            "Held by",
-            "Legal status",
-            "Rights copyright",
-            "Language",
-        ]
-        for field in expected_fields:
-            assert field in summary_list_text, (
-                f"Expected field '{field}' to be visible for a closed record"
-            )
 
     @mock_aws
     def test_record_view_renders(
@@ -1257,18 +1241,9 @@ class TestRecord:
         summary_list = soup.find("dl", class_="govuk-summary-list--record")
         assert summary_list is not None
 
-        rows = summary_list.find_all(
-            "div", class_="govuk-summary-list__row--record"
+        assert_summary_rows(
+            summary_list, [("Evidence provided by", evidence_value)]
         )
-        for row in rows:
-            dt = row.find("dt", class_="govuk-summary-list__key--record-table")
-            dd = row.find("dd", class_="govuk-summary-list__value--record")
-            if dt and dt.get_text(strip=True) == "Evidence provided by":
-                assert dd is not None
-                assert evidence_value in dd.get_text(strip=True)
-                return
-
-        assert False, "Summary row with key 'Evidence provided by' not found"
 
     @mock_aws
     def test_record_summary_list_hides_evidence_provided_by_when_missing(
@@ -1294,7 +1269,7 @@ class TestRecord:
         summary_list = soup.find("dl", class_="govuk-summary-list--record")
         assert summary_list is not None
 
-        assert "Evidence provided by" not in summary_list.get_text(strip=True)
+        assert_summary_fields_hidden(summary_list, ["Evidence provided by"])
 
     @mock_aws
     def test_record_page_displays_not_applicable_for_dri_consignment(
@@ -1321,7 +1296,7 @@ class TestRecord:
         summary_list = soup.find("dl", class_="govuk-summary-list--record")
         assert summary_list is not None
 
-        table_text = summary_list.get_text()
-
-        assert "DRI-TO-AYR-9999" not in table_text
-        assert "Not applicable" in table_text
+        assert_summary_rows(
+            summary_list, [("Consignment reference", "Not applicable")]
+        )
+        assert "DRI-TO-AYR-9999" not in summary_list.get_text()
