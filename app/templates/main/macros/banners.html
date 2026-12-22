@@ -7,7 +7,7 @@
             {{ message }}
             {% if link_text and link_href %}
                 <a href="{{ link_href }}"
-                   target="blank"
+                   target="_blank"
                    class="govuk-link govuk-link--no-visited-state">{{ link_text }}</a>.
             {% endif %}
         </p>
@@ -17,7 +17,7 @@
     <div class="ayr-belly-band">
         <h3 class="govuk-heading-m">{{ heading }}</h3>
         <a href="{{ link_href }}"
-           target="blank"
+           target="_blank"
            class="govuk-link govuk-link--no-visited-state">{{ link_text }}</a>
     </div>
 {% endmacro %}

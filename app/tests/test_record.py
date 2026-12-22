@@ -414,6 +414,7 @@ class TestRecord:
             link_tag.get_text(strip=True)
             == "digitalarchivingaccess@nationalarchives.gov.uk"
         )
+        assert link_tag["target"] == "_blank"
         mailto_url = urlparse(link_tag["href"])
         assert mailto_url.scheme == "mailto"
         assert (

@@ -101,6 +101,7 @@ class TestBanners:
         assert link_tag is not None
         assert link_tag.get_text(strip=True) == "support@example.com"
         assert link_tag["href"] == "mailto:support@example.com"
+        assert link_tag["target"] == "_blank"
 
     @pytest.mark.parametrize(
         "heading, link_text, link_href, expected_heading, expected_link_text, expected_link_href",
@@ -160,3 +161,4 @@ class TestBanners:
         assert link_tag is not None
         assert link_tag.text == expected_link_text
         assert link_tag["href"] == expected_link_href
+        assert link_tag["target"] == "_blank"
