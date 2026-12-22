@@ -4,6 +4,32 @@ This is a repo created and maintained by The National Archives for the Access Yo
 
 ## Getting started
 
+### Local security scans
+
+Install the organisation-approved [Wiz CLI](https://docs.wiz.io/docs/wizcli)
+for your platform and authenticate using your approved developer access (for
+example, `wizcli auth --use-device-code`). Set `WIZ_PROJECT` to the AYR Wiz
+project used in CI; obtain its value from the team. Do not put credentials in
+the repository or on the command line.
+
+Run an optional scan from the repository root before opening a PR:
+
+```shell
+export WIZ_PROJECT="<AYR Wiz project>"
+make security-scan
+WIZ_SCAN_PATH=data_management/opensearch_indexer make security-scan
+WIZ_IMAGE=my-image:local make security-scan-image
+```
+
+The directory scan defaults to the whole working tree, including local files
+within the selected path. Review its contents before scanning; a component-only
+scan can miss shared files and is not equivalent to a full scan. Build the image
+before scanning it. Scans use `--no-publish`, so results are not
+published to Wiz; unpublished results may not contain individual findings.
+Wiz CLI still requires connectivity and authentication; follow
+the organisation's data-handling rules. A failed scan fails the command. CI
+remains authoritative because its inputs and policies can differ.
+
 ### Quick start with Docker
 
 For the full local stack, ensure Docker Compose and OpenSSL are available, then run these commands from the repository root:
