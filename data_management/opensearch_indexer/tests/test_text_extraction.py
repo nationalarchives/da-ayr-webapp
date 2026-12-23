@@ -556,6 +556,7 @@ def small_text_limit():
         yield
 
 
+# example pdf file
 def _pdf_file():
     return {
         "file_id": "file-123",
