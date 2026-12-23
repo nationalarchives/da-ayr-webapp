@@ -1,5 +1,4 @@
 import re
-import urllib.parse
 from datetime import date, timedelta
 
 from app.main.util.closure_status import closure_types_for_record_status
@@ -552,7 +551,6 @@ def extract_search_terms(query):
             - quoted_phrases: A list of phrases enclosed in double quotes.
             - single_terms: A list of individual terms that are not in quotes.
     """
-    query = urllib.parse.unquote(query)
 
     quoted_phrases = []
     single_terms = []
