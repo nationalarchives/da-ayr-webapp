@@ -606,11 +606,6 @@ def test_add_text_content_removes_text_over_limit(
 def test_add_text_content_measures_the_limit_in_bytes_not_characters(
     small_text_limit, mock_extract_text
 ):
-    """
-    Given 6 characters that take 12 bytes in UTF-8,
-    When add_text_content is called with a 10 byte limit,
-    Then the content is removed, even though it is under 10 characters.
-    """
     mock_extract_text.return_value = "é" * 6
 
     result = add_text_content(_pdf_file(), b"Some file content")
