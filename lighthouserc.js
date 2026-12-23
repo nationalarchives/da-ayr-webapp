@@ -32,7 +32,10 @@ const staticUrls = [
 
 const browseLandingUrls = [`${BASE_URL}/browse`];
 
-const BrowseRouteUrls = [`${BASE_URL}/browse?sort=file_name-asc&per_page=10`];
+const browseRouteUrls = [
+  `${BASE_URL}/browse?sort=file_name-asc&per_page=10`,
+  `${BASE_URL}/browse?sort=date_of_record-desc&per_page=20`,
+];
 
 const browseUrls = fixedDateSets.map((dates, idx) => {
   const transferringBodyFilter =
@@ -92,7 +95,7 @@ const recordViewUrls = recordIds.map(
 const prSmokeUrls = [
   ...staticUrls,
   ...browseLandingUrls.slice(0, 1),
-  ...BrowseRouteUrls.slice(0, 1),
+  ...browseRouteUrls.slice(0, 1),
   ...browseUrls.slice(0, 1),
   ...searchLandingUrls.slice(0, 1),
   ...searchResultsByTermUrls.slice(0, 1),
@@ -102,7 +105,7 @@ const prSmokeUrls = [
 const allUrls = [
   ...staticUrls,
   ...browseLandingUrls,
-  ...BrowseRouteUrls,
+  ...browseRouteUrls,
   ...browseUrls,
   ...browseSeriesUrls,
   ...searchLandingUrls,

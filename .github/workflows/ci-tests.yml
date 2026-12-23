@@ -389,7 +389,6 @@ jobs:
       env:
         LHCI_PR_SMOKE: ${{ github.event_name == 'pull_request' && 'true' || 'false' }}
       run: |
-        mkdir -p .accessibilityci
         set -a
         source .env.accessibility
         set +a
@@ -400,7 +399,8 @@ jobs:
       if: always()
       with:
         name: accessibility-report
-        path: .accessibilityci/
+        path: .lighthouseci/
+        include-hidden-files: true
         retention-days: 7
 
     - name: Check logs after test failure
