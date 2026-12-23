@@ -16,6 +16,9 @@ RUN dnf upgrade --refresh -y --releasever=latest && \
 
 RUN rm -f /usr/local/bin/aws-lambda-rie
 
+COPY finaliser/requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt && rm /tmp/requirements.txt
+
 COPY csv_schema.py .
 COPY finaliser/handler.py .
 

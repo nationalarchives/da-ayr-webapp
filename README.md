@@ -521,6 +521,8 @@ We also have a way to do this for all files in a postgres database with `data_ma
 
 To refresh metadata on existing OpenSearch documents without downloading files or re-extracting their text, run the AWS indexer with `INDEXER_TYPE=METADATA`. It updates all consignments found in the record bucket using partial document updates. Set `METADATA_KEY` to a top-level OpenSearch field (for example, `consignment_transfer_complete_date`) to update only that field; leave it unset to refresh all metadata fields.
 
+Set `OPENSEARCH_MAX_REQUESTS_PER_SECOND` to a positive number to cap OpenSearch requests during full or metadata re-indexing; it is unlimited when unset.
+
 ## DRI to AYR data migration
 
 The DRI-to-AYR pipeline reads DRI record JSON and digital files, builds AYR
@@ -671,6 +673,19 @@ the approved operational procedures for permissions and configuration, and
 monitor the coordinator, worker, DROID, and finaliser logs alongside the
 tracking-table statuses and queue retries.
 
+## Python image dependencies
+
+Edit `requirements.in` and regenerate the adjacent `requirements.txt` using
+pip-tools 7.6.2 in the corresponding Dockerfile's base image. For example,
+from the requirements directory, replace `<base-image>` with that image:
+
+```shell
+docker run --rm -v "$(pwd):/work" -w /work --entrypoint sh "<base-image>" -c \
+  'python -m pip install pip-tools==7.6.2 && pip-compile --no-emit-index-url --output-file=requirements.txt requirements.in'
+```
+
+Renovate also updates these lockfiles.
+
 ## Updating the Opensearch Index & Generating a new Snapshot
 
 The OpenSearch index used by the local stack and by CI is restored from the snapshot committed in `local_services/snapshots/`. When the test data changes, that snapshot needs regenerating so it matches the postgres data in `dev-data.sql`.
@@ -763,6 +778,14 @@ curl "http://localhost:9200/documents/_count"
 If you have changed the webapp's dependencies and need to rebuild the image first, run `make setup` before `make start`.
 
 ## Testing
+
+Test the behavior of the layer under test:
+
+- Route and template tests should assert user-visible semantics and stable HTML structure, such as labels, values, ordering, and whether content is present. Avoid coupling them to presentation-only classes.
+- Assert class names where they are an application contract, such as a JavaScript hook or a class with a tested styling effect.
+- Cover layout, wrapping, responsive behavior, and other visual contracts with component, browser, or visual regression tests rather than inferring them from class names in route tests.
+
+This keeps routine markup or styling refactors from breaking unrelated behavior tests while retaining focused coverage for visual and interactive behavior.
 
 ### Unit and Integration tests
 

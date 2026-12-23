@@ -17,21 +17,16 @@
 
   border-left: 10px solid #2b8cc4;
 
-  // todo: make a dedicated file for mixins
-  @mixin no-margin-block {
-    margin-block: 0;
-  }
-
   &__heading {
-    @include no-margin-block;
+    margin: 0;
+
     color: black;
     font-size: 20px;
     font-weight: 700;
   }
 
   &__message {
-    @include no-margin-block;
-    margin-block: none;
+    margin: 0;
 
     color: black;
     font-size: 16px;

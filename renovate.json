@@ -4,6 +4,9 @@
     "config:best-practices",
     "customManagers:dockerfileVersions"
   ],
+  "pip-compile": {
+    "managerFilePatterns": ["/(^|/)requirements\\.txt$/"]
+  },
   "customManagers": [
     {
       "customType": "regex",
@@ -34,6 +37,17 @@
     ]
   },
   "packageRules": [
+    {
+      "description": "Let pip-compile maintain compiled requirements instead of updating their pins directly",
+      "matchManagers": ["pip_requirements"],
+      "matchFileNames": [
+        "data_management/access_copy_converter/access_copy_converter/requirements.txt",
+        "data_management/opensearch_indexer/requirements.txt",
+        "data_management/dri_to_ayr_data_migration/*/requirements.txt",
+        "e2e_tests/requirements.txt"
+      ],
+      "enabled": false
+    },
     {
       "matchUpdateTypes": [
         "minor",
@@ -93,7 +107,9 @@
       "description": "Keep Playwright runtime and Python deps in lockstep for e2e to avoid CI breakage on partial upgrades",
       "matchFileNames": [
         "e2e_tests/Dockerfile",
-        "e2e_tests/requirements.txt"
+        "e2e_tests/requirements.txt",
+        "e2e_tests/requirements.in",
+        "e2e_tests/pyproject.toml"
       ],
       "matchPackageNames": [
         "playwright",

@@ -1,5 +1,8 @@
 import logging
+import math
+import os
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 from typing import Any, Dict, Iterator, List, Optional, Tuple, Union
@@ -23,6 +26,39 @@ logger.setLevel(logging.INFO)
 
 OPEN_SEARCH_BULK_CHUNK_SIZE = 100
 OPEN_SEARCH_BULK_MAX_CHUNK_BYTES = 5 * 1024 * 1024
+_next_opensearch_request_at = 0.0
+
+
+def _rate_limit_opensearch_request() -> None:
+    global _next_opensearch_request_at
+
+    rate = os.getenv("OPENSEARCH_MAX_REQUESTS_PER_SECOND")
+    if not rate:
+        return
+
+    try:
+        requests_per_second = float(rate)
+    except ValueError as error:
+        raise ValueError(
+            "OPENSEARCH_MAX_REQUESTS_PER_SECOND must be a positive finite number"
+        ) from error
+
+    if not math.isfinite(requests_per_second) or requests_per_second <= 0:
+        raise ValueError(
+            "OPENSEARCH_MAX_REQUESTS_PER_SECOND must be a positive finite number"
+        )
+
+    now = time.monotonic()
+    delay = _next_opensearch_request_at - now
+    if delay > 0:
+        time.sleep(delay)
+    _next_opensearch_request_at = time.monotonic() + 1 / requests_per_second
+
+
+class RateLimitedRequestsHttpConnection(RequestsHttpConnection):
+    def perform_request(self, *args: Any, **kwargs: Any) -> Any:
+        _rate_limit_opensearch_request()
+        return super().perform_request(*args, **kwargs)
 
 
 class ConsignmentBulkIndexError(Exception):
@@ -166,7 +202,7 @@ def reindex_consignment_metadata(
         use_ssl=open_search_use_ssl,
         verify_certs=open_search_verify_certs,
         ca_certs=open_search_ca_certs,
-        connection_class=RequestsHttpConnection,
+        connection_class=RateLimitedRequestsHttpConnection,
     )
     indexed_count = 0
     failures = []
@@ -417,7 +453,7 @@ def bulk_index_files_in_opensearch(
         use_ssl=use_ssl,
         verify_certs=verify_certs,
         ca_certs=ca_certs,
-        connection_class=RequestsHttpConnection,
+        connection_class=RateLimitedRequestsHttpConnection,
     )
 
     actions = prepare_bulk_index_actions(documents_to_index, index)
