@@ -18,7 +18,9 @@ For local sign-in (test accounts only):
 - `testuser` / `password123`: all-access account, including download access.
 - `standarduser` / `password123`: view access to the `Testing A` transferring body, without download access.
 
-`make setup` generates the local certificates and builds the webapp image. The image installs the Node dependencies it needs, so a separate `npm install` on the host is not required. See [Local development with docker](#local-development-with-docker) for service URLs and details.
+`make setup` generates the local certificates and builds the webapp image. See [Local development with docker](#local-development-with-docker) for service URLs and details.
+
+Docker does not install Git hooks on your host. Before committing or pushing changes to this repository, ensure that the hooks are installed by following [Setup Poetry environment](#setup-poetry-environment).
 
 ### Setup Poetry environment
 
@@ -33,6 +35,18 @@ Then install the required dependencies using:
 
 ```shell
 poetry install
+```
+
+Install the host Node dependencies required by the local hooks:
+
+```shell
+npm install
+```
+
+Install the Git hooks from the repository root so pre-commit checks run automatically before each commit:
+
+```shell
+poetry run pre-commit install
 ```
 
 You can now access the virtual environment created by poetry with:

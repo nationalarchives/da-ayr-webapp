@@ -9,7 +9,6 @@ export default defineConfig([
       "coverage/",
       "storybook-static/",
       "storybook/stories/",
-      "configs/pa11y_ci_precommit.js",
       "accessibility_tests/**",
       "configs/**",
       "lighthouserc.js",

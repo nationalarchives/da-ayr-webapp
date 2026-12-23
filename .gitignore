@@ -35,6 +35,9 @@ instance/*
 .env.e2e_tests
 .env.development.local
 
+# Lighthouse reports
+.lighthouseci/
+
 ### Flask.Python Stack ###
 # Byte-compiled / optimized / DLL files
 __pycache__/

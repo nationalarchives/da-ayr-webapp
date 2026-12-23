@@ -93,6 +93,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - name: webapp
+            context: .
           - name: opensearch-indexer
             context: .
             dockerfile: data_management/opensearch_indexer/Dockerfile
@@ -126,14 +128,14 @@ jobs:
 
     - name: Install Wiz CLI
       run: |
-          curl -Lo wizcli https://downloads.wiz.io/v1/wizcli/latest/wizcli-linux-amd64
+          curl -Lo /tmp/wizcli https://downloads.wiz.io/v1/wizcli/latest/wizcli-linux-amd64
           curl -Lo /tmp/wizcli-sha256 https://downloads.wiz.io/v1/wizcli/latest/wizcli-linux-amd64-sha256
           curl -Lo /tmp/wizcli-sha256.sig https://downloads.wiz.io/v1/wizcli/latest/wizcli-linux-amd64-sha256.sig
-          chmod +x wizcli
+          chmod +x /tmp/wizcli
           curl -Lo public_key.asc https://downloads.wiz.io/wizcli/public_key.asc
           gpg --import public_key.asc
           gpg --verify /tmp/wizcli-sha256.sig /tmp/wizcli-sha256
-          echo "$(cat /tmp/wizcli-sha256) wizcli" | sha256sum --check
+          echo "$(cat /tmp/wizcli-sha256) /tmp/wizcli" | sha256sum --check
 
     - name: Scan deployable build context with Wiz
       if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
@@ -152,7 +154,7 @@ jobs:
           cp -R "$SCAN_COMPONENT/." "$scan_path/component/"
           cp format_policy.py "$scan_path/format_policy.py"
         fi
-        ./wizcli scan dir \
+        /tmp/wizcli scan dir \
           --client-id "$WIZ_CLIENT_ID" \
           --client-secret "$WIZ_CLIENT_SECRET" \
           --name "$WIZ_SCAN_NAME" \
@@ -175,7 +177,7 @@ jobs:
         WIZ_CLIENT_SECRET: ${{ secrets.WIZ_CLIENT_SECRET }}
         WIZ_PROJECT: ${{ secrets.WIZ_PROJECT_ACCESSYOURRECORDS }}
       run: |
-        ./wizcli scan container-image \
+        /tmp/wizcli scan container-image \
           --client-id "$WIZ_CLIENT_ID" \
           --client-secret "$WIZ_CLIENT_SECRET" \
           --project "$WIZ_PROJECT" \
@@ -387,7 +389,6 @@ jobs:
       env:
         LHCI_PR_SMOKE: ${{ github.event_name == 'pull_request' && 'true' || 'false' }}
       run: |
-        mkdir -p .accessibilityci
         set -a
         source .env.accessibility
         set +a
@@ -398,7 +399,8 @@ jobs:
       if: always()
       with:
         name: accessibility-report
-        path: .accessibilityci/
+        path: .lighthouseci/
+        include-hidden-files: true
         retention-days: 7
 
     - name: Check logs after test failure
