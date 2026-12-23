@@ -1,0 +1,7 @@
+**
+!data_management/consolidated_record_report/consolidated_record_report/**/*.py
+!data_management/consolidated_record_report/consolidated_record_report/requirements.txt
+!data_management/consolidated_record_report/Dockerfile
+!format_policy.py
+**/__pycache__/
+**/*.pyc
