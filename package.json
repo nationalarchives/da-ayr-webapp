@@ -31,6 +31,9 @@
   "dependencies": {
     "govuk-frontend": "^6.1.0"
   },
+  "overrides": {
+    "parse5": "8.1.1"
+  },
   "jest": {
     "testEnvironment": "jsdom"
   }
