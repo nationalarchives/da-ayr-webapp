@@ -671,6 +671,19 @@ the approved operational procedures for permissions and configuration, and
 monitor the coordinator, worker, DROID, and finaliser logs alongside the
 tracking-table statuses and queue retries.
 
+## Python image dependencies
+
+Edit `requirements.in` and regenerate the adjacent `requirements.txt` using
+pip-tools 7.6.2 in the corresponding Dockerfile's base image. For example,
+from the requirements directory, replace `<base-image>` with that image:
+
+```shell
+docker run --rm -v "$(pwd):/work" -w /work --entrypoint sh "<base-image>" -c \
+  'python -m pip install pip-tools==7.6.2 && pip-compile --no-emit-index-url --output-file=requirements.txt requirements.in'
+```
+
+Renovate also updates these lockfiles.
+
 ## Updating the Opensearch Index & Generating a new Snapshot
 
 The OpenSearch index used by the local stack and by CI is restored from the snapshot committed in `local_services/snapshots/`. When the test data changes, that snapshot needs regenerating so it matches the postgres data in `dev-data.sql`.

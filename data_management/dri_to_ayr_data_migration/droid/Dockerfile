@@ -97,6 +97,9 @@ RUN set -eu; \
 
 RUN rm -f /usr/local/bin/aws-lambda-rie
 
+COPY requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt && rm /tmp/requirements.txt
+
 # Copy Lambda handler
 COPY handler.py ${LAMBDA_TASK_ROOT}/handler.py
 
