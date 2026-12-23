@@ -155,3 +155,44 @@ def test_css_no_visual_regression_mobile(
     assert_matches_snapshot(
         snapshot, device="mobile", page_name=f"{browser_name}-{screenshot_file}"
     )
+
+
+@pytest.mark.parametrize(
+    "snapshot_device,viewport",
+    [
+        ("desktop", {"width": 1280, "height": 4000}),
+        ("mobile", {"width": 390, "height": 5000}),
+    ],
+)
+def test_css_no_visual_regression_record_js_enabled(
+    aau_user_page: Page,
+    base_url,
+    browser_context_args,
+    browser_name,
+    snapshot_device,
+    viewport,
+):
+    RECORD_URL = "/record/123e4567-e89b-12d3-a456-426614174000"
+    record_url = f"{base_url}{RECORD_URL}"
+    browser = aau_user_page.context.browser
+    context = browser.new_context(
+        **{
+            **browser_context_args,
+            "storage_state": aau_user_page.context.storage_state(),
+            "viewport": viewport,
+            "java_script_enabled": True,
+        }
+    )
+    try:
+        page = context.new_page()
+        page.goto(record_url, wait_until="networkidle")
+        page.wait_for_load_state("domcontentloaded")
+        snapshot = page.screenshot(full_page=True, type="png")
+        assert_matches_snapshot(
+            snapshot,
+            device=snapshot_device,
+            page_name=f"{browser_name}-record-js-on.png",
+        )
+    finally:
+        # Close the browser context to clean up resources
+        context.close()

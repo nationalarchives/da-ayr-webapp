@@ -478,6 +478,7 @@ class TestRoutes:
         response = client.get(f"/record/{file.FileId}")
 
         assert response.status_code == 200
+        assert b'id="image-fallback"' not in response.data
         expected_search_url = url_for(
             "main.search_within_record", record_id=file.FileId, _external=True
         )
@@ -505,6 +506,67 @@ class TestRoutes:
 
         assert response.status_code == 200
         assert b"search_url=" not in response.data
+        soup = BeautifulSoup(response.data, "html.parser")
+        image = soup.select_one("#image-fallback img")
+        assert image["src"] == "https://presigned-url.com"
+        assert image["alt"] == "test.jpg"
+        assert soup.select_one("noscript #image-fallback img") is not None
+        mock_create_presigned_url.assert_called_once_with(
+            file, content_type="image/jpeg", expires_in=60
+        )
+
+    @pytest.mark.parametrize(
+        ("puid", "content_type"),
+        [
+            ("fmt/3", "image/gif"),
+            ("fmt/43", "image/jpeg"),
+            ("fmt/11", "image/png"),
+            ("fmt/353", "image/tiff"),
+            ("fmt/567", "image/webp"),
+        ],
+    )
+    @patch("app.main.routes.create_presigned_url")
+    def test_record_image_uses_correct_content_type(
+        self,
+        mock_create_presigned_url,
+        app,
+        client,
+        mock_all_access_user,
+        puid,
+        content_type,
+    ):
+        mock_all_access_user(client)
+        file = FileFactory(ffid_metadata__PUID=puid)
+        mock_create_presigned_url.return_value = "https://example.com/image"
+
+        response = client.get(f"/record/{file.FileId}")
+
+        assert response.status_code == 200
+        image = BeautifulSoup(response.data, "html.parser").select_one(
+            "#image-fallback img"
+        )
+        assert image["src"] == "https://example.com/image"
+        mock_create_presigned_url.assert_called_once_with(
+            file, content_type=content_type, expires_in=60
+        )
+
+    @patch("app.main.routes.create_presigned_url")
+    def test_record_image_signing_failure_shows_unavailable(
+        self, mock_create_presigned_url, client, mock_all_access_user, caplog
+    ):
+        mock_all_access_user(client)
+        file = FileFactory(ffid_metadata__PUID="fmt/11")
+        mock_create_presigned_url.side_effect = RuntimeError("Signing failed")
+
+        response = client.get(f"/record/{file.FileId}")
+        assert response.status_code == 200
+        soup = BeautifulSoup(response.data, "html.parser")
+        assert soup.select_one("#image-fallback img") is None
+        assert (
+            "Image preview unavailable."
+            in soup.select_one("#image-fallback").get_text()
+        )
+        assert "Failed to create image fallback URL" in caplog.text
 
     def test_method_not_allowed_returns_json(self, app, client: FlaskClient):
         """

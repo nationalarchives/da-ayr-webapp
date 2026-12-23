@@ -653,6 +653,9 @@ def record(record_id: uuid.UUID):
     puid = get_file_puid(file)
 
     can_render_file = puid in current_app.config["SUPPORTED_RENDER_PUIDS"]
+    is_renderable_image = (
+        puid in current_app.config["UNIVERSAL_VIEWER_SUPPORTED_IMAGE_PUIDS"]
+    )
     breadcrumb_values = generate_breadcrumb_values(file)
 
     download_filename = get_download_filename(file)
@@ -680,6 +683,25 @@ def record(record_id: uuid.UUID):
             current_app.app_logger.error(
                 f"Failed to create presigned URL for access copy: {e}"
             )
+    elif is_renderable_image:
+        image_types = {
+            "gif": "image/gif",
+            "jpg": "image/jpeg",
+            "png": "image/png",
+            "tif": "image/tiff",
+            "webp": "image/webp",
+        }
+        image_format = current_app.config[
+            "UNIVERSAL_VIEWER_SUPPORTED_IMAGE_PUIDS"
+        ][puid]
+        try:
+            presigned_url = create_presigned_url(
+                file, content_type=image_types[image_format], expires_in=60
+            )
+        except Exception as e:
+            current_app.app_logger.error(
+                f"Failed to create image fallback URL for {file.FileId}: {e}"
+            )
     else:
         try:
             presigned_url = create_presigned_url(file)
@@ -697,6 +719,7 @@ def record(record_id: uuid.UUID):
         can_download_records=can_download_records,
         filters={},
         can_render_file=can_render_file,
+        is_renderable_image=is_renderable_image,
         access_copy_failed=access_copy_failed,
         manifest_url=manifest_url,
         search_url=search_url,
