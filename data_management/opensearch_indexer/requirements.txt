@@ -16,7 +16,7 @@ beautifulsoup4==4.15.0
     # via
     #   extract-msg
     #   textract-py3
-boto3==1.45.0
+boto3==1.45.2
     # via -r requirements.in
 botocore==1.45.7
     # via
