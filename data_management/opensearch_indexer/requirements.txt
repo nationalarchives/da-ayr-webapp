@@ -18,7 +18,7 @@ beautifulsoup4==4.15.0
     #   textract-py3
 boto3==1.45.2
     # via -r requirements.in
-botocore==1.45.7
+botocore==1.45.8
     # via
     #   boto3
     #   s3transfer
@@ -28,7 +28,7 @@ certifi==2026.11.20
     #   requests
 cffi==2.1.1
     # via cryptography
-chardet==7.7.0
+chardet==7.8.0
     # via textract-py3
 charset-normalizer==3.5.3
     # via
