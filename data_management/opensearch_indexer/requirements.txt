@@ -91,6 +91,8 @@ pillow==13.0.0
     # via
     #   python-pptx
     #   textract-py3
+pluggy==1.7.0
+    # via speechrecognition
 protobuf==7.37.1
     # via opensearch-protobufs
 psycopg2-binary==2.9.13
@@ -125,7 +127,7 @@ six==1.17.0
     # via textract-py3
 soupsieve==4.1.6
     # via beautifulsoup4
-speechrecognition==3.18.0
+speechrecognition==3.19.0
     # via textract-py3
 sqlalchemy==2.1.10
     # via -r requirements.in
