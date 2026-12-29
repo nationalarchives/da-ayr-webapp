@@ -1201,3 +1201,31 @@ class TestSearchResults:
             response.headers["Location"]
             == f"{self.route_url}?query=test&page=1"
         )
+
+    @patch("app.main.routes.extract_search_terms")
+    @patch("app.main.routes.execute_search")
+    @patch("app.main.routes.setup_opensearch")
+    def test_search_results_does_not_double_decode_query_quotes(
+        self,
+        mock_setup_opensearch,
+        mock_execute_search,
+        mock_extract_search_terms,
+        client: FlaskClient,
+        mock_all_access_user,
+    ):
+        """
+        Given a double-encoded quote sequence in the query parameter
+        When search results are requested
+        Then Flask decodes it once and the parser receives the encoded text unchanged
+        """
+        mock_all_access_user(client)
+        mock_setup_opensearch.return_value = MockOpenSearch(
+            search_return_value=OS_MOCK_RESULTS
+        )
+        mock_execute_search.return_value = OS_MOCK_RESULTS
+        mock_extract_search_terms.return_value = ([], ["%22term%22"])
+
+        response = client.get(f"{self.route_url}?query=%2522term%2522")
+
+        assert response.status_code == 200
+        mock_extract_search_terms.assert_called_once_with("%22term%22")
