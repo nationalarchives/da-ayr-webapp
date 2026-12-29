@@ -6,6 +6,7 @@ import pytest
 from opensearch_indexer.text_extraction import (
     MAX_TEXT_CONTENT_BYTES,
     TextExtractionStatus,
+    _serialised_content_size,
     add_text_content,
     extract_text,
 )
@@ -545,11 +546,11 @@ def test_add_text_content_proactive_conversion_extract_failure(caplog):
         )
 
 
-def test_max_test_content_bytes_is_95_mib():
+def test_max_text_content_bytes_is_95_mib():
     assert MAX_TEXT_CONTENT_BYTES == 95 * 1024 * 1024
 
 
-# use 10 byte limit so test don't need to build 95 mbs
+# set 10 byte limit for tests
 @pytest.fixture
 def small_text_limit():
     with patch("opensearch_indexer.text_extraction.MAX_TEXT_CONTENT_BYTES", 10):
@@ -577,15 +578,14 @@ def test_add_text_content_keeps_text_at_or_under_the_limit(
     with caplog.at_level("WARNING"):
         result = add_text_content(_pdf_file(), b"Some file content")
 
-        assert result["content"] == text
-        assert (
-            result["text_extraction_status"]
-            == TextExtractionStatus.SUCCEEDED.value
-        )
-        assert "over the" not in caplog.text
+    assert result["content"] == text
+    assert (
+        result["text_extraction_status"] == TextExtractionStatus.SUCCEEDED.value
+    )
+    assert "over the" not in caplog.text
 
 
-def test_add_text_content_removes_text_over_limit(
+def test_add_text_content_removes_text_over_the_limit(
     small_text_limit, mock_extract_text, caplog
 ):
     mock_extract_text.return_value = "a" * 11
@@ -615,6 +615,52 @@ def test_add_text_content_measures_the_limit_in_bytes_not_characters(
     assert (
         result["text_extraction_status"] == TextExtractionStatus.SKIPPED.value
     )
+
+
+@pytest.mark.parametrize(
+    "character",
+    [
+        pytest.param("\n", id="newline"),
+        pytest.param("\t", id="tab"),
+        pytest.param('"', id="quote"),
+        pytest.param("\\", id="backslash"),
+        pytest.param("\x00", id="control-character"),
+    ],
+)
+def test_add_text_content_removes_text_that_is_only_over_the_limit_once_escaped(
+    small_text_limit, mock_extract_text, caplog, character
+):
+    text = "a" * 9 + character
+    assert len(text.encode("utf-8")) == 10
+    mock_extract_text.return_value = text
+
+    with caplog.at_level("INFO"):
+        result = add_text_content(_pdf_file(), b"Some file content")
+
+    assert result["content"] == ""
+    assert (
+        result["text_extraction_status"] == TextExtractionStatus.SKIPPED.value
+    )
+    assert "file-123" in caplog.text
+
+
+def test_add_text_content_keeps_escaped_text_at_the_limit(
+    small_text_limit, mock_extract_text
+):
+    text = "a" * 8 + "\n"
+    mock_extract_text.return_value = text
+
+    result = add_text_content(_pdf_file(), b"Some file content")
+
+    assert result["content"] == text
+    assert (
+        result["text_extraction_status"] == TextExtractionStatus.SUCCEEDED.value
+    )
+
+
+def test_serialised_content_size_counts_escape_sequences():
+    assert _serialised_content_size("a") == 1
+    assert _serialised_content_size('a\n"\\') == 1 + 2 + 2 + 2
 
 
 # def test_add_text_content_skipped_alert():
