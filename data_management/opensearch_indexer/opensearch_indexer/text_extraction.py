@@ -8,6 +8,7 @@ from typing import Dict
 
 # import requests
 import textract
+from opensearchpy.serializer import JSONSerializer
 
 from format_policy import (
     SUPPORTED_TEXTRACT_PUIDS,
@@ -21,6 +22,7 @@ libreoffice_lock = threading.Lock()
 
 
 ENVIRONMENT = os.getenv("ENVIRONMENT", "local")
+MAX_TEXT_CONTENT_BYTES = 95 * 1024 * 1024
 
 
 class TextExtractionStatus(Enum):
@@ -58,6 +60,36 @@ def extract_text_in_memory(
         return extract_text(temp.name, file_puid, file_id)
 
 
+_JSON_SERIALISER = JSONSerializer()
+
+
+def serialise(text: str) -> int:
+    serialised = _JSON_SERIALISER.dumps({"content": text})
+    if isinstance(serialised, str):
+        serialised = serialised.encode("utf-8")
+    return len(serialised)
+
+
+def _serialised_content_size(content: str) -> int:
+    return serialise(content) - serialise("")
+
+
+def _remove_content_if_too_large(file: Dict, file_id: str) -> bool:
+    content_size = _serialised_content_size(file["content"])
+    if content_size <= MAX_TEXT_CONTENT_BYTES:
+        return False
+
+    logger.warning(
+        f"Extracted text for file {file_id} is {content_size} bytes once JSON "
+        f"escaped, which is "
+        f"over the {MAX_TEXT_CONTENT_BYTES} byte limit. Text content has been "
+        "removed from the OpenSearch payload"
+    )
+    file["content"] = ""
+    file["text_extraction_status"] = TextExtractionStatus.SKIPPED.value
+    return True
+
+
 def add_text_content(file: Dict, file_stream: bytes) -> Dict:
     file_puid = file["file_puid"] if file["file_puid"] else None
     file_id = file["file_id"]
@@ -82,6 +114,9 @@ def add_text_content(file: Dict, file_stream: bytes) -> Dict:
             file["content"] = extract_text_in_memory(
                 file_stream, file_puid, file_id
             )
+
+        if _remove_content_if_too_large(file, file_id):
+            return file
 
         file["text_extraction_status"] = TextExtractionStatus.SUCCEEDED.value
         logger.info(f"Text extraction succeeded for file {file_id}")
