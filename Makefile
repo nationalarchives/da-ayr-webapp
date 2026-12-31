@@ -7,8 +7,11 @@ RUSTFS_CA = local_services/rustfs_certs/root-ca.crt
 COMPOSE = docker compose --env-file $(ENV_FILE) -f docker-compose.yml
 TEST_COMPOSE = docker compose -f docker-compose.test.yml
 DRI_TO_AYR_TEST_IMAGE = ayr-dri-to-ayr-migration-tests:local
+E2E_TEST_IMAGE = e2e_tests
+BROWSERS ?= chromium,firefox,webkit
+TEST_FILTER ?= .
 
-.PHONY: setup start stop clean unit test test-dri-to-ayr build-dri-to-ayr-tests pre-commit e2e build-e2e-tests run-e2e-tests
+.PHONY: setup start stop clean unit test test-dri-to-ayr build-dri-to-ayr-tests pre-commit e2e build-e2e-tests run-e2e-tests visual-tests
 
 $(ENV_FILE):
 	cp .docker.env.template $(ENV_FILE)
@@ -49,10 +52,14 @@ build-dri-to-ayr-tests:
 	$(TEST_COMPOSE) build dri_to_ayr_data_migration_tests
 
 build-e2e-tests:
-	docker build -t e2e_tests ./e2e_tests
+	docker build -t $(E2E_TEST_IMAGE) ./e2e_tests
 
 run-e2e-tests:
-	docker run --rm --env-file .env.e2e_tests --network=host -v "$(PWD)/e2e_tests":/e2e_tests -e BROWSERS=chromium,firefox,webkit e2e_tests
+	@docker image inspect $(E2E_TEST_IMAGE) >/dev/null 2>&1 || $(MAKE) build-e2e-tests
+	docker run --rm --env-file .env.e2e_tests --network=host -v "$(PWD)/e2e_tests":/e2e_tests -e BROWSERS=$(BROWSERS) -e TEST_FILTER="$(TEST_FILTER)" $(E2E_TEST_IMAGE)
+
+visual-tests:
+	$(MAKE) run-e2e-tests TEST_FILTER="test_visual_regression.py"
 
 e2e: build-e2e-tests run-e2e-tests
 

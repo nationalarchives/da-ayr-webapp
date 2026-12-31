@@ -344,9 +344,7 @@ def browser_context_args(browser_context_args, browser_name):
     context_args = {
         **browser_context_args,
         "ignore_https_errors": True,
-        # WebKit intermittently lands on Keycloak auth transitions
-        # that require JavaScript to render/login correctly.
-        "java_script_enabled": browser_name == "webkit",
+        "java_script_enabled": False,
     }
 
     if browser_name != "webkit":

@@ -801,29 +801,22 @@ Test the behavior of the layer under test:
 
 This keeps routine markup or styling refactors from breaking unrelated behavior tests while retaining focused coverage for visual and interactive behavior.
 
-### Unit and Integration tests
+### Unit and Integration Tests
 
-For running flask app tests, we have the `client` fixture which uses the `app` fixture which utilises `TestingConfig` as discussed above.
-
-To run the unit and integration tests you can run:
+For Flask app tests, the `client` fixture uses the `app` fixture configured with `TestingConfig`. Run the suite with coverage via `make test` or:
 
 ```shell
-python -m pytest app/tests --cov=app --cov-report=term-missing --cov-branch -vvv
+poetry run python -m pytest app/tests --cov=app --cov-report=term-missing --cov-branch -vvv
 ```
 
-This also will generate a test coverage report.
-
-The OpenSearch browse integration tests create and remove a uniquely named
-temporary index. To run them against a reachable OpenSearch instance:
+The OpenSearch browse integration tests create and remove a uniquely named temporary index. To run them against a reachable OpenSearch instance:
 
 ```shell
 OPENSEARCH_INTEGRATION_URL=http://localhost:9200 \
   poetry run pytest -vvv app/tests/test_browse_records_opensearch_integration.py
 ```
 
-For the data_management tests there is a Dockerfile that sets up a local postgres instance to be used as a database.
-
-To run tests for the opensearch_indexer you can run the command:
+For `data_management` tests, a Dockerfile provides a local Postgres instance. To run tests for `opensearch_indexer`:
 
 ```shell
 docker compose -f docker-compose.test.yml up --abort-on-container-exit --exit-code-from opensearch_indexer_tests
@@ -831,202 +824,65 @@ docker compose -f docker-compose.test.yml up --abort-on-container-exit --exit-co
 
 #### Mocking user permissions in tests
 
-We have 2 fixtures used for mocking a user and their permissions in our non end to end, flask tests:
+Two fixtures mock user permissions in Flask tests (`mock_standard_user(client, ["body"])` and `mock_all_access_user(client)`), stubbing out `get_user_groups` so external Keycloak calls are avoided:
 
-- `mock_standard_user`
-- `mock_all_access_user`
+- `mock_standard_user` returns an `AYRUser` with `can_access_ayr=True`, `is_standard_user=True`, `is_all_access_user=False`, and `transferring_bodies` set to the passed list.
+- `mock_all_access_user` returns an `AYRUser` with `can_access_ayr=True`, `is_standard_user=False`, `is_all_access_user=True`, and `transferring_bodies=None`.
 
-which can be called like
+---
 
-`mock_standard_user(client, "foo")`
+### End-to-End and Visual Regression Tests
 
-`mock_all_access_user(client)`
+The end-to-end suite in `e2e_tests/` uses [Playwright](https://playwright.dev/python/docs/intro) (`pytest-playwright`). Visual regression baselines are stored as PNGs in `e2e_tests/snapshots/desktop` and `e2e_tests/snapshots/mobile` and run inside Docker (`e2e_tests/Dockerfile`) so screenshots stay consistent across developer machines and CI.
 
-respectively.
+#### Setup and running in Docker (recommended)
 
-These mock the `get_user_groups` permissions helper which abstracts away the external api call to keycloak, which we do not want to call in our non end to end tests.
+1. Copy `.env.e2e_tests.template` to `.env.e2e_tests` in the repository root and populate the test user and Keycloak credentials (`AYR_AAU_USER_*`, `AYR_STANDARD_USER_*`, `KEYCLOAK_*`).
+2. Run via `make` from the repository root (see `Makefile` for all targets):
+   - `make e2e` — build image and run the full E2E suite across `chromium`, `firefox`, and `webkit`
+   - `make visual-tests BROWSERS=chromium` — iterate on visual tests in a single browser
+   - `make run-e2e-tests TEST_FILTER="test_visual_regression.py::test_css_no_visual_regression_record_js_enabled"` — run a single test (`entrypoint.sh` quotes `"$TEST_FILTER"`, so pass a path or pytest node ID rather than `-k` flags)
+3. **Reviewing diffs:** When a snapshot fails, `assert_matches_snapshot` saves a 3-panel side-by-side comparison (`Baseline | Red Diff | Actual`) to `e2e_tests/snapshot_diffs/` and overwrites the baseline PNG in `e2e_tests/snapshots/`. Inspect diffs locally in any image viewer (or compare against Git `HEAD`) before committing, or use the Swipe/Onion Skin image diff modes on the GitHub PR "Files changed" tab. CI (`.github/workflows/ci-tests.yml`) also uploads `snapshots/`, `playwright-report/`, and `test-results/` as workflow artifacts on every run.
 
-- `mock_standard_user` gives the user and results in an AYRUser where:
-  - `can_access_ayr`: True
-  - `is_standard_user`: True
-  - `is_all_access_user`: False
-  - `transferring_bodies`: same list as pass in as second arg to mock_standard_user
+#### Progressive enhancement conventions
 
-- `mock_standard_user` gives the user and results in an AYRUser where:
-  - `can_access_ayr`: True
-  - `is_standard_user`: False
-  - `is_all_access_user`: True
-  - `transferring_bodies`: None
+By default, E2E tests run **without JavaScript and without CSS**:
+- Prefix test names with `test_css_` to load stylesheets.
+- Keep `java_script_enabled=False` globally (`e2e_tests/conftest.py`); for tests requiring JS (such as Universal Viewer), open an isolated per-test context with `java_script_enabled=True` and wait for `#uv[data-uv-ready="true"]`.
 
-### End-To-End Tests
+#### Authoring tests and debugging with Playwright
 
-We have a separate End To End suite of [Playwright](https://playwright.dev/python/docs/intro) tests in the `e2e_tests/` directory. These are also written in python and use the `pytest-playwright` `PyPi` package to run the tests as specified in the poetry dependencies.
+- Use relative paths for application URLs, and ensure data-dependent tests handle their own setup and teardown rather than assuming pre-populated database state.
+- **Run arbitrary `pytest` flags inside Docker:** Override `--entrypoint pytest` to pass `-k` or `--browser` flags directly:
+  ```shell
+  docker run --rm --env-file .env.e2e_tests --network=host -v "\$(pwd)/e2e_tests":/e2e_tests --entrypoint pytest e2e_tests test_search.py -k "test_name" --base-url=https://127.0.0.1:5000 --browser chromium
+  ```
+- **Interactive GUI debugging (outside Docker):** Because `--headed`, `PWDEBUG=1`, and `codegen` open a visible browser window, run them locally after `poetry run playwright install` and sourcing `.env.e2e_tests`:
+  - **Headed / debugger:** `PWDEBUG=1 poetry run pytest e2e_tests/test_record_metadata.py -k test_page_title_and_header --base-url=https://localhost:5000 --headed`
+  - **Codegen:** `poetry run playwright codegen https://localhost:5000 --ignore-https-errors`
 
-In addition to installing the package, before you run the tests for the first time on your machine, you will need to run `playwright install` to install the required browsers for the end-to-end tests.
-
-**Recent improvements to E2E testing infrastructure:**
-- **Enhanced Visual Regression Testing**: Updated visual regression test suite to use PNG files
-- **CI/CD Integration**: Added automated E2E test execution in GitHub Actions on push to PRs
-
-Before running our Playwright tests,
-
-- `AYR_AAU_USER_USERNAME`
-- `AYR_AAU_USER_PASSWORD`
-- `AYR_STANDARD_USER_USERNAME`
-- `AYR_STANDARD_USER_PASSWORD`
-
-set environment variables with appropriate test user credentials for the instance you want to test. When encountering any issues around getting the environment variables to be picked up by the e2e tests, exporting them manually should remediate it.
-
-Note: a `.env.e2e_tests.template` file has been provided, which you can then `cp .env.e2e_tests.template .env.e2e_tests`, then fill, and then source `source .env.e2e_tests`
-
-You can then run all of our Playwright tests against an instance, localhost for example, by running:
-
-```shell
-pytest e2e_tests/ --base-url=https://localhost:5000
-```
-
-You can swap out the base-url for another if you want to run the tests against another instance of the application.
-
-To enable this flexibility we suggest any Playwright tests added to the repo use relative paths when referring to urls of the application itself.
-
-In addition, we recommend that any tests that have dependencies on data, do not make assumptions about any particular database or instance involved, and instead do the test data set up and teardown as part of the test suite.
-
-### Visual regression E2E tests
-
-**Updated Visual Regression Testing Setup:**
-
-Visual regression testing has been updated with improved containerisation and automation. The tests now use PNG format for better consistency and performance across different environments.
-
-In order to ensure a consistent and stable testing environment, we make use of a [Docker](https://www.docker.com/products/docker-desktop/) image (and subsequently container) that is defined in structure inside of `e2e_tests/Dockerfile`.
-
-Ensure there is an .env.e2e_tests with the following values:
-
-```shell
-AYR_AAU_USER_USERNAME=testuser
-AYR_AAU_USER_PASSWORD=password123
-AYR_STANDARD_USER_USERNAME=testuser
-AYR_STANDARD_USER_PASSWORD=password123
-KEYCLOAK_BASE_URI=http://127.0.0.1:8080
-KEYCLOAK_CLIENT_ID=ayr-beta
-KEYCLOAK_REALM_NAME=tdr
-KEYCLOAK_CLIENT_SECRET=test-client-secret
-```
-
-Then build the image using:
-
-```shell
-cd e2e_tests && docker build -t e2e_tests .
-```
-
-The tests can then be run from the root directory using:
-
-```shell
-docker run --rm --env-file ../.env.e2e_tests --network=host -v "$(pwd)":/e2e_tests e2e_tests
-```
-
-To run for all browsers the following command can be used:
-
-```shell
-docker run --rm --env-file ../.env.e2e_tests --network=host -v "$(pwd)":/e2e_tests -e BROWSERS=chromium,firefox,webkit e2e_tests
-```
-
-Whilst the Docker container is running, snapshots of visual regression for pages that have been modified will be automatically saved inside of `e2e_tests/snapshots/desktop` and `e2e_tests/snapshots/mobile`.
-
-### Useful playwright pytest run modes
-
-#### browser
-
-- To run the tests on specific browsers, as long as they have been installed already with `playwright install` you can add as many `--browser` flags as you want, e.g.
-
-`pytest e2e_tests/ --base-url=https://localhost:5000 --browser chromium --browser firefox --browser webkit`
-
-will run all the tests against `chromium`, `firefox` and `webkit`
-
-#### headed
-
-- To view the browser when the tests are running, you can add the `--headed` flag, e.g.
-
-`pytest e2e_tests/ --base-url=https://localhost:5000 --headed`
-
-#### PWDEBUG
-
-- To utilise the playwright debugger, you can set the `PWDEBUG=1` environment variable, e.g.
-
-`PWDEBUG=1 poetry run pytest e2e_tests/test_search.py --base-url=https://localhost:5000 --headed`
-
-1. individual tests in file with multiple tests (use -k):
-poetry run pytest e2e_tests/test_record_metadata.py -k test_page_title_and_header --base-url=https://localhost:5000 --headed
-
-### Generate playwright tests using GUI
-
-Run `poetry run playwright codegen https://localhost:5000 --ignore-https-errors` to spin up a browser instance which you can interact with, where each interaction will be captured as a pytest playwright line, which builds out a test skeleton file for you to add assertions to.
-
-### When to add an E2E Tests?
-
-End to end tests have prod and cons, such as the following:
-
-Pros:
-
-- Testing Real User Flows
-- Complex User Scenarios (such as sign in flows)
-
-Cons:
-
-- Execution Time
-- Harder to debug errors
-
-Therefore we should try to add them sparingly on critical workflows.
-
-### E2E Tests (Progressive Enhancement Support)
-
-E2E Tests by default run without JavaScript & CSS.
-
-To enable JavaScript to run during E2E Tests the flag `java_script_enabled` should be set to True within conftest.py.
-
-To enable a test to run with CSS ensure each test is prefixed with with the term `test_css_test_name`.
-
-e.g.:
-
-`
-def test_css_has_title(page: Page):
-`
+---
 
 ### Performance Tests
 
-Performance tests have been set up with Locust: https://github.com/locustio/locust
+Performance tests are built with [Locust](https://github.com/locustio/locust) and require `CERT_PATH=False`, `AYR_AAU_USER_USERNAME`, `AYR_AAU_USER_PASSWORD`, `KEYCLOAK_AUTH_URL`, `KEYCLOAK_CLIENT_ID`, and `KEYCLOAK_CLIENT_SECRET`:
 
-The following ENV Vars are required:
+1. Start the Flask app against the target environment (`LOCAL`, `INT`, or `TEST`).
+2. Install Locust (`pip install locust`) and run `locust --host=https://127.0.0.1:5000`.
+3. Open the Locust web UI URL printed in the terminal to configure and start a load test.
 
-- CERT_PATH=False
-- AYR_AAU_USER_USERNAME=""
-- AYR_AAU_USER_PASSWORD=""
-- KEYCLOAK_AUTH_URL="https://example.co.uk/realms/realm-name/protocol/openid-connect/token"
-- KEYCLOAK_CLIENT_ID=""
-- KEYCLOAK_CLIENT_SECRET=""
-
-1. Run the flask app on a specific environment LOCAL / INT / TEST
-2. Ensure Locust is installed with `pip install locust`
-3. Run locust with the following command: `locust --host=https://127.0.0.1:5000`
-4. Access locust via the provided URL and start a new test with the required amount of users
+---
 
 ### Accessibility Tests
 
-Accessibility tests have been set up with Lighthouse CI: https://github.com/GoogleChrome/lighthouse-ci
+Accessibility audits run with [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci) using the same Keycloak environment variables as the performance tests:
 
-The following ENV Vars are required (same Keycloak auth inputs as performance tests):
+1. Ensure the Flask app and local services (Keycloak, OpenSearch) are running at `https://localhost:5000`.
+2. Install Node dependencies with `npm install`.
+3. Run `npm run lighthouse:ci`.
 
-- AYR_AAU_USER_USERNAME=""
-- AYR_AAU_USER_PASSWORD=""
-- KEYCLOAK_AUTH_URL="https://example.co.uk/realms/realm-name/protocol/openid-connect/token"
-- KEYCLOAK_CLIENT_ID=""
-- KEYCLOAK_CLIENT_SECRET=""
+The `lighthouse:ci` script signs into AYR via Keycloak in a headless browser, extracts the authenticated session cookies, and runs Lighthouse against the URLs configured in `lighthouserc.js`.
 
-1. Run the flask app on a specific environment LOCAL / INT / TEST so it is available at `https://localhost:5000`
-2. Ensure local services (Keycloak/OpenSearch/etc.) are running for the target environment
-3. Ensure npm dependencies are installed with `npm install`
-4. Run Lighthouse CI with `npm run lighthouse:ci`
-
-The `lighthouse:ci` script signs into AYR via Keycloak in a headless browser, extracts the authenticated session cookies, and passes them to Lighthouse for the URLs defined in `lighthouserc.js`.
 
 
 ### Storybook

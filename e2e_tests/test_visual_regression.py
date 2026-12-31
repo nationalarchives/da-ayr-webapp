@@ -3,155 +3,94 @@ from playwright.sync_api import Page
 
 from .utils.assertions import assert_matches_snapshot
 
+RECORD_URL = "/record/123e4567-e89b-12d3-a456-426614174000"
+
+VIEWPORTS = {
+    "desktop": {"width": 1280, "height": 1024},
+    "mobile": {"width": 390, "height": 1024},
+}
+
+PAGES = [
+    ("/how-to-use-this-service", "how_to_use_this_service"),
+    ("/terms-of-use", "terms_of_use"),
+    ("/privacy", "privacy"),
+    ("/cookies", "cookies"),
+    ("/accessibility", "accessibility"),
+    ("/signed-out", "signed_out"),
+    ("/", "start"),
+    ("/browse", "browse"),
+    (
+        "/browse/transferring_body/8ccc8cd1-c0ee-431d-afad-70cf404ba337",
+        "browse_transferring_body",
+    ),
+    (
+        "/browse/series/93ed0101-2318-45ab-8730-c681958ded7e",
+        "browse_series",
+    ),
+    (
+        "/browse/consignment/2fd4e03e-5913-4c04-b4f2-5a823fafd430",
+        "browse_consignment",
+    ),
+    ("/search/results?query=a", "search_results"),
+    (RECORD_URL, "record"),
+    ("/does-not-exist-404", "404"),
+]
+
 
 @pytest.mark.parametrize(
-    "url,screenshot_file,viewport",
-    [
-        (
-            "/how-to-use-this-service",
-            "how_to_use_this_service.png",
-            {"width": 1280, "height": 4000},
-        ),
-        ("/terms-of-use", "terms_of_use.png", {"width": 1280, "height": 4000}),
-        ("/privacy", "privacy.png", {"width": 1280, "height": 4000}),
-        ("/cookies", "cookies.png", {"width": 1280, "height": 4000}),
-        (
-            "/accessibility",
-            "accessibility.png",
-            {"width": 1280, "height": 4000},
-        ),
-        ("/signed-out", "signed_out.png", {"width": 1280, "height": 4000}),
-        ("/", "start.png", {"width": 1280, "height": 4000}),
-        ("/browse", "browse.png", {"width": 1280, "height": 4000}),
-        (
-            "/browse/transferring_body/8ccc8cd1-c0ee-431d-afad-70cf404ba337",
-            "browse_transferring_body.png",
-            {"width": 1280, "height": 4000},
-        ),
-        (
-            "/browse/series/93ed0101-2318-45ab-8730-c681958ded7e",
-            "browse_series.png",
-            {"width": 1280, "height": 4000},
-        ),
-        (
-            "/browse/consignment/2fd4e03e-5913-4c04-b4f2-5a823fafd430",
-            "browse_consignment.png",
-            {"width": 1280, "height": 4000},
-        ),
-        (
-            "/search/results?query=a",
-            "search_results.png",
-            {"width": 1280, "height": 4000},
-        ),
-        (
-            "/record/123e4567-e89b-12d3-a456-426614174000",
-            "record.png",
-            {"width": 1280, "height": 4000},
-        ),
-        (
-            "/does-not-exist-404",
-            "404.png",
-            {"width": 1280, "height": 4000},
-        ),
-    ],
+    "snapshot_device,suffix",
+    [("desktop", ""), ("mobile", "_mobile")],
 )
+@pytest.mark.parametrize("url,file_stem", PAGES)
 def test_css_no_visual_regression(
-    url, screenshot_file, viewport, aau_user_page: Page, browser_name
+    url: str,
+    file_stem: str,
+    snapshot_device: str,
+    suffix: str,
+    aau_user_page: Page,
+    browser_name: str,
 ):
-    """
-    Given a page in the AYR webapp
-    When an authenticated user navigates to it
-    Then it should look as expected on a desktop viewport
-
-    If any of these tests break due to intended changes to the design of the page,
-    run pytest with `--update-snapshots --headed` flags to update the stored screenshot
-    """
-
-    aau_user_page.set_viewport_size(viewport)
-    aau_user_page.goto(url, wait_until="networkidle")
-    aau_user_page.wait_for_load_state("domcontentloaded")
-    snapshot = aau_user_page.screenshot(full_page=True, type="png")
+    aau_user_page.set_viewport_size(VIEWPORTS[snapshot_device])
+    aau_user_page.goto(url, wait_until="load")
+    snapshot = aau_user_page.screenshot(
+        full_page=True, type="png", animations="disabled"
+    )
     assert_matches_snapshot(
         snapshot,
-        device="desktop",
-        page_name=f"{browser_name}-{screenshot_file}",
+        device=snapshot_device,
+        page_name=f"{browser_name}-{file_stem}{suffix}.png",
     )
 
 
 @pytest.mark.parametrize(
-    "url,screenshot_file,viewport",
-    [
-        (
-            "/how-to-use-this-service",
-            "how_to_use_this_service_mobile.png",
-            {"width": 390, "height": 5000},
-        ),
-        (
-            "/terms-of-use",
-            "terms_of_use_mobile.png",
-            {"width": 390, "height": 5000},
-        ),
-        ("/privacy", "privacy_mobile.png", {"width": 390, "height": 5000}),
-        ("/cookies", "cookies_mobile.png", {"width": 390, "height": 5000}),
-        (
-            "/accessibility",
-            "accessibility_mobile.png",
-            {"width": 390, "height": 5000},
-        ),
-        (
-            "/signed-out",
-            "signed_out_mobile.png",
-            {"width": 390, "height": 5000},
-        ),
-        ("/", "start_mobile.png", {"width": 390, "height": 5000}),
-        ("/browse", "browse_mobile.png", {"width": 390, "height": 5000}),
-        (
-            "/browse/transferring_body/8ccc8cd1-c0ee-431d-afad-70cf404ba337",
-            "browse_transferring_body_mobile.png",
-            {"width": 390, "height": 5000},
-        ),
-        (
-            "/browse/series/93ed0101-2318-45ab-8730-c681958ded7e",
-            "browse_series_mobile.png",
-            {"width": 390, "height": 5000},
-        ),
-        (
-            "/browse/consignment/2fd4e03e-5913-4c04-b4f2-5a823fafd430",
-            "browse_consignment_mobile.png",
-            {"width": 390, "height": 5000},
-        ),
-        (
-            "/search/results?query=a",
-            "search_results_mobile.png",
-            {"width": 390, "height": 5000},
-        ),
-        (
-            "/record/123e4567-e89b-12d3-a456-426614174000",
-            "record_mobile.png",
-            {"width": 390, "height": 5000},
-        ),
-        (
-            "/does-not-exist-404",
-            "404.png",
-            {"width": 390, "height": 5000},
-        ),
-    ],
+    "snapshot_device,suffix",
+    [("desktop", ""), ("mobile", "_mobile")],
 )
-def test_css_no_visual_regression_mobile(
-    url, screenshot_file, viewport, aau_user_page: Page, browser_name
+def test_css_no_visual_regression_record_js_enabled(
+    aau_user_page: Page,
+    base_url: str,
+    browser_context_args: dict,
+    browser_name: str,
+    snapshot_device: str,
+    suffix: str,
 ):
-    """
-    Given a page in the AYR webapp
-    When an authenticated user navigates to it
-    Then it should look as expected on a mobile viewport
-
-    If any of these tests break due to intended changes to the design of the page,
-    run pytest with `--update-snapshots --headed` flags to update the stored screenshot
-    """
-    aau_user_page.set_viewport_size(viewport)
-    aau_user_page.goto(url, wait_until="networkidle")
-    aau_user_page.wait_for_load_state("domcontentloaded")
-    snapshot = aau_user_page.screenshot(full_page=True, type="png")
-    assert_matches_snapshot(
-        snapshot, device="mobile", page_name=f"{browser_name}-{screenshot_file}"
+    context = aau_user_page.context.browser.new_context(
+        **{
+            **browser_context_args,
+            "storage_state": aau_user_page.context.storage_state(),
+            "viewport": VIEWPORTS[snapshot_device],
+            "java_script_enabled": True,
+        }
     )
+    try:
+        page = context.new_page()
+        page.goto(f"{base_url}{RECORD_URL}", wait_until="load")
+
+        snapshot = page.screenshot(full_page=True, type="png")
+        assert_matches_snapshot(
+            snapshot,
+            device=snapshot_device,
+            page_name=f"{browser_name}-record_js_on{suffix}.png",
+        )
+    finally:
+        context.close()
