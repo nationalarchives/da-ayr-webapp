@@ -3,8 +3,6 @@ from playwright.sync_api import Page, expect
 
 from .utils.assertions import assert_matches_snapshot
 
-RECORD_URL = "/record/123e4567-e89b-12d3-a456-426614174000"
-
 VIEWPORTS = {
     "desktop": {"width": 1280, "height": 1024},
     "mobile": {"width": 390, "height": 1024},
@@ -32,7 +30,11 @@ PAGES = [
         "browse_consignment",
     ),
     ("/search/results?query=a", "search_results"),
-    (RECORD_URL, "record"),
+    ("/record/123e4567-e89b-12d3-a456-426614174000", "record"),
+    (
+        "/record/5e1e2f6c-f6db-40fb-a83b-c2c33aaeb024",
+        "record_single_restriction",
+    ),
     ("/does-not-exist-404", "404"),
 ]
 
@@ -84,7 +86,10 @@ def test_css_no_visual_regression_record_js_enabled(
     )
     try:
         page = context.new_page()
-        page.goto(f"{base_url}{RECORD_URL}", wait_until="load")
+        page.goto(
+            f"{base_url}/record/123e4567-e89b-12d3-a456-426614174000",
+            wait_until="load",
+        )
         expect(page.locator('#uv[data-uv-ready="true"]')).to_be_visible()
 
         snapshot = page.screenshot(full_page=True, type="png")
