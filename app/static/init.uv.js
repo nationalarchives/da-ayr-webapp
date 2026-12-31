@@ -47,10 +47,31 @@ const handleUvConfigure = ({ config, cb }) => {
   });
 };
 
+const showInteractiveViewer = () => {
+  const fallback = document.getElementById("record-fallback");
+  const viewer = document.getElementById("viewer");
+  viewer?.removeAttribute("hidden");
+  fallback?.setAttribute("hidden", "");
+};
+
+const markUvReady = () => {
+  document.getElementById("uv")?.setAttribute("data-uv-ready", "true");
+};
+
 const initUniversalViewer = () => {
+  if (typeof UV === "undefined") {
+    return;
+  }
+
+  showInteractiveViewer();
+
   const uv = UV.init("uv", { manifest: manifestUrl, embedded: true });
   uv.on("configure", handleUvConfigure);
-  uv.on("pdfExtension.pdfLoaded", () => window.UvSearch.onPdfLoaded());
+  uv.on("load", markUvReady);
+  uv.on("pdfExtension.pdfLoaded", () => {
+    markUvReady();
+    window.UvSearch.onPdfLoaded();
+  });
   uv.on("pdfExtension.pageIndexChange", (pageIndex) =>
     window.UvSearch.onPageIndexChange(pageIndex),
   );

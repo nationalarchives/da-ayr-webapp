@@ -458,53 +458,106 @@ class TestRoutes:
         assert response.status_code == 200
         assert b"Converted access copy not available." in response.data
 
-    @mock_aws
-    @patch("app.main.routes.create_presigned_url")
     def test_record_route_pdf_includes_search_url(
-        self,
-        mock_create_presigned_url,
-        app,
-        client: FlaskClient,
-        mock_all_access_user,
+        self, app, client, mock_all_access_user
     ):
-        """
-        Test that the record page carries a search_url for PDF-renderable
-        records, so init.uv.js can build the search overlay.
-        """
         mock_all_access_user(client)
-        file = FileFactory(ffid_metadata__PUID="fmt/276")
-        mock_create_presigned_url.return_value = "https://presigned-url.com"
-
+        file = FileFactory(ffid_metadata__PUID="fmt/18")
         response = client.get(f"/record/{file.FileId}")
 
         assert response.status_code == 200
+        soup = BeautifulSoup(response.data, "html.parser")
+        assert soup.select_one("#record-fallback img") is None
+        assert (
+            "We cannot display this file without JavaScript"
+            in soup.select_one("#record-fallback").get_text()
+        )
+        assert soup.select_one("#viewer").has_attr("hidden")
+        assert not soup.select_one("#record-details").has_attr("hidden")
+        assert "govuk-tabs__panel--hidden" not in soup.select_one(
+            "#record-details"
+        ).get("class", [])
+
         expected_search_url = url_for(
             "main.search_within_record", record_id=file.FileId, _external=True
         )
-        assert expected_search_url.encode() in response.data
+        assert f'search_url="{expected_search_url}"'.encode() in response.data
 
-    @mock_aws
     @patch("app.main.routes.create_presigned_url")
     def test_record_route_image_omits_search_url(
-        self,
-        mock_create_presigned_url,
-        app,
-        client: FlaskClient,
-        mock_all_access_user,
+        self, mock_create_presigned_url, app, client, mock_all_access_user
     ):
-        """
-        Test that the record page has no search_url for image records -
-        there is no text to search, and search_within_record 400s for
-        unsupported puids.
-        """
         mock_all_access_user(client)
-        file = FileFactory(ffid_metadata__PUID="fmt/43", FileName="test.jpg")
+        file = FileFactory(FileName="test.jpg", ffid_metadata__PUID="fmt/43")
         mock_create_presigned_url.return_value = "https://presigned-url.com"
 
         response = client.get(f"/record/{file.FileId}")
 
         assert response.status_code == 200
         assert b"search_url=" not in response.data
+        soup = BeautifulSoup(response.data, "html.parser")
+        image = soup.select_one("#record-fallback img")
+        assert image["src"] == "https://presigned-url.com"
+        assert image["alt"] == "test.jpg"
+        assert image["width"] == "800"
+        assert image["height"] == "600"
+        assert soup.select_one("#viewer").has_attr("hidden")
+        mock_create_presigned_url.assert_called_once_with(
+            file, content_type="image/jpeg", expires_in=10
+        )
+
+    @pytest.mark.parametrize(
+        ("puid", "content_type"),
+        [
+            ("fmt/3", "image/gif"),
+            ("fmt/43", "image/jpeg"),
+            ("fmt/11", "image/png"),
+            ("fmt/353", "image/tiff"),
+            ("fmt/567", "image/webp"),
+        ],
+    )
+    @patch("app.main.routes.create_presigned_url")
+    def test_record_image_uses_correct_content_type(
+        self,
+        mock_create_presigned_url,
+        app,
+        client,
+        mock_all_access_user,
+        puid,
+        content_type,
+    ):
+        mock_all_access_user(client)
+        file = FileFactory(ffid_metadata__PUID=puid)
+        mock_create_presigned_url.return_value = "https://example.com/image"
+
+        response = client.get(f"/record/{file.FileId}")
+
+        assert response.status_code == 200
+        image = BeautifulSoup(response.data, "html.parser").select_one(
+            "#record-fallback img"
+        )
+        assert image["src"] == "https://example.com/image"
+        mock_create_presigned_url.assert_called_once_with(
+            file, content_type=content_type, expires_in=10
+        )
+
+    @patch("app.main.routes.create_presigned_url")
+    def test_record_image_signing_failure_shows_fallback_banner(
+        self, mock_create_presigned_url, client, mock_all_access_user, caplog
+    ):
+        mock_all_access_user(client)
+        file = FileFactory(ffid_metadata__PUID="fmt/11")
+        mock_create_presigned_url.side_effect = RuntimeError("Signing failed")
+
+        response = client.get(f"/record/{file.FileId}")
+        assert response.status_code == 200
+        soup = BeautifulSoup(response.data, "html.parser")
+        assert soup.select_one("#record-fallback img") is None
+        assert (
+            "We cannot display this file without JavaScript"
+            in soup.select_one("#record-fallback").get_text()
+        )
+        assert "Failed to create image fallback URL" in caplog.text
 
     def test_method_not_allowed_returns_json(self, app, client: FlaskClient):
         """

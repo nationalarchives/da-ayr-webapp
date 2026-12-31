@@ -1,5 +1,5 @@
 import pytest
-from playwright.sync_api import Page
+from playwright.sync_api import Page, expect
 
 from .utils.assertions import assert_matches_snapshot
 
@@ -85,6 +85,7 @@ def test_css_no_visual_regression_record_js_enabled(
     try:
         page = context.new_page()
         page.goto(f"{base_url}{RECORD_URL}", wait_until="load")
+        expect(page.locator('#uv[data-uv-ready="true"]')).to_be_visible()
 
         snapshot = page.screenshot(full_page=True, type="png")
         assert_matches_snapshot(

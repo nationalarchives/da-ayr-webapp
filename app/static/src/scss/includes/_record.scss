@@ -460,6 +460,13 @@
 }
 
 .record-view {
+  &__fallback-image {
+    max-width: 100%;
+    height: auto;
+
+    display: block;
+  }
+
   &__banner-container {
     max-width: 472px;
     padding: 31px 19px;
