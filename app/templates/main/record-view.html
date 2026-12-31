@@ -1,7 +1,25 @@
 {% from 'macros/banners.html' import alert_banner %}
-<div class="govuk-tabs__panel" id="record-view">
+<div class="govuk-tabs__panel record-view" id="record-view">
     {% if can_render_file %}
-        <div class="universal-viewer" id="viewer">
+        <div class="record-view__fallback" id="record-fallback">
+            {% if is_renderable_image and presigned_url %}
+                <img class="record-view__fallback-image"
+                     src="{{ presigned_url }}"
+                     alt="{{ record['file_name'] }}"
+                     width="800"
+                     height="600"
+                     loading="lazy">
+            {% else %}
+                <div class="record-view__banner-container">
+                    {% set subject = "Help viewing file without JavaScript" %}
+                    {% set record_url = url_for('main.record', record_id=record['file_id'], _external=True) ~ '#record-view' %}
+                    {% set body = "Could you help me view this file in Access Your Records without JavaScript?\n\n" ~ record['file_name'] ~ "\n" ~ record_url %}
+                    {% set href = "mailto:digitalarchivingaccess@nationalarchives.gov.uk?subject=" ~ (subject | urlencode) ~ "&body=" ~ (body | urlencode) %}
+                    {{ alert_banner('', 'We cannot display this file without JavaScript', 'If you need help viewing this without JavaScript, email', 'digitalarchivingaccess@nationalarchives.gov.uk', href) }}
+                </div>
+            {% endif %}
+        </div>
+        <div class="universal-viewer" id="viewer" hidden>
             {% if search_url %}
                 <div id="uv-search">
                     <search>
@@ -37,11 +55,6 @@
                     crossorigin="anonymous"></script>
             <link href="https://cdn.jsdelivr.net/npm/universalviewer@4.2.0/dist/uv.min.css"
                   rel="stylesheet">
-            <noscript>
-                <object data="{{ presigned_url }}" width="100%" height="700px">
-                    <p>Please enable JS to view this record.</p>
-                </object>
-            </noscript>
             <div id="uv" class="uv"></div>
             <script id="init-uv" nonce="{{ csp_nonce() }}" manifest_url="{{ manifest_url }}"{% if search_url %} search_url="{{ search_url }}"{% endif %} type="text/javascript" src="{{ url_for('static', filename='init.uv.js') }}">
             </script>

@@ -188,7 +188,39 @@ const testConfiguresUvViewer = () => {
   });
 };
 
-describe("tests for init.uv.js", () => {
+const testShowsViewerAndHidesFallbackWhenUvLoads = () => {
+  document.body.innerHTML = `
+    <div class="record-view__fallback" id="record-fallback"></div>
+    <div class="universal-viewer" id="viewer" hidden>
+      ${document.body.innerHTML}
+    </div>
+  `;
+  requireUvScripts();
+  document.dispatchEvent(new Event("DOMContentLoaded"));
+
+  expect(document.getElementById("viewer").hasAttribute("hidden")).toBe(false);
+  expect(
+    document.getElementById("record-fallback").hasAttribute("hidden"),
+  ).toBe(true);
+};
+
+const testKeepsFallbackVisibleWhenUvIsUndefined = () => {
+  document.body.innerHTML = `
+    <div class="record-view__fallback" id="record-fallback"></div>
+    <div class="universal-viewer" id="viewer" hidden>
+      ${document.body.innerHTML}
+    </div>
+  `;
+  delete window.UV;
+  requireUvScripts();
+  document.dispatchEvent(new Event("DOMContentLoaded"));
+
+  expect(document.getElementById("viewer").hasAttribute("hidden")).toBe(true);
+  expect(
+    document.getElementById("record-fallback").hasAttribute("hidden"),
+  ).toBe(false);
+};
+describe("init.uv.js: viewer initialization and layout", () => {
   it(
     "should initialize UniversalViewer with manifest",
     testInitializesUvWithManifest,
@@ -212,6 +244,22 @@ describe("tests for init.uv.js", () => {
     testRemovesAttributionElement,
   );
 
+  it("should configure UV viewer with correct options", testConfiguresUvViewer);
+});
+
+describe("init.uv.js: progressive enhancement fallback", () => {
+  it(
+    "should show #viewer and hide #record-fallback when UV loads",
+    testShowsViewerAndHidesFallbackWhenUvLoads,
+  );
+
+  it(
+    "should keep #record-fallback visible and #viewer hidden when UV is undefined",
+    testKeepsFallbackVisibleWhenUvIsUndefined,
+  );
+});
+
+describe("init.uv.js: PDF zoom fit", () => {
   it(
     "should zoom in towards the container width when the PDF loads too small, re-measuring after each click",
     testZoomsInTowardsTargetWidth,
@@ -226,6 +274,4 @@ describe("tests for init.uv.js", () => {
     "should stop clicking zoom-in after the maximum number of attempts",
     testStopsZoomingAfterMaxAttempts,
   );
-
-  it("should configure UV viewer with correct options", testConfiguresUvViewer);
 });

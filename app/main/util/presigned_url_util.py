@@ -5,13 +5,20 @@ from flask import current_app
 from app.main.db.models import File
 
 
-def create_presigned_url(file: File) -> str:
+def create_presigned_url(
+    file: File, *, content_type: str | None = None, expires_in: int = 10
+) -> str:
     s3 = boto3.client("s3")
     bucket = current_app.config["RECORD_BUCKET_NAME"]
     key = f"{file.consignment.ConsignmentReference}/{file.FileId}"
 
+    params = {"Bucket": bucket, "Key": key}
+    if content_type:
+        params["ResponseContentType"] = content_type
+        params["ResponseContentDisposition"] = "inline"
+
     presigned_url = s3.generate_presigned_url(
-        "get_object", Params={"Bucket": bucket, "Key": key}, ExpiresIn=10
+        "get_object", Params=params, ExpiresIn=expires_in
     )
 
     return presigned_url
