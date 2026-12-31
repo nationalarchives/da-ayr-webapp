@@ -146,6 +146,15 @@
   } */
 }
 
+.ayr-record-restrictions {
+  word-break: normal;
+  overflow-wrap: anywhere;
+
+  > p {
+    margin-top: 0;
+  }
+}
+
 .rights-container {
   margin-top: 1.8rem;
 
@@ -339,6 +348,13 @@
 
 .js-enabled .govuk-tabs__panel {
   padding: 0;
+}
+
+.record-view__fallback-image {
+  max-width: 100%;
+  height: auto;
+
+  display: block;
 }
 
 .btn {

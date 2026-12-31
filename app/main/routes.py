@@ -70,6 +70,7 @@ from app.main.util.record_row_formatting import (
     format_search_hit_for_record_row,
 )
 from app.main.util.render_utils import (
+    format_restrictions_on_use,
     generate_breadcrumb_values,
     generate_image_manifest,
     generate_pdf_manifest,
@@ -648,6 +649,11 @@ def record(record_id: uuid.UUID):
     validate_body_user_groups_or_404(file.consignment.series.body.Name)
 
     file_metadata = get_file_metadata(file.FileId)
+    file_metadata["restrictions_on_use_lines"] = format_restrictions_on_use(
+        file_metadata["rights_copyright"],
+        file_metadata["restrictions_on_use"],
+        file_metadata["copyright_details"],
+    )
 
     file_extension = get_file_extension(file)
     puid = get_file_puid(file)

@@ -10,6 +10,27 @@ from PIL import Image
 logger = logging.getLogger(__name__)
 
 
+def format_restrictions_on_use(
+    rights_copyright, restrictions_on_use, copyright_details
+):
+    values = [
+        f"Copyright: {rights_copyright.strip()}"
+        if rights_copyright and rights_copyright.strip()
+        else None,
+        restrictions_on_use.strip()
+        if restrictions_on_use and restrictions_on_use.strip()
+        else None,
+        copyright_details.strip()
+        if copyright_details and copyright_details.strip()
+        else None,
+    ]
+    return [
+        value if value.endswith(".") else f"{value}."
+        for value in values
+        if value
+    ] or None
+
+
 @contextlib.contextmanager
 def _open_pdf(pdf_bytes: bytes):
     """Open a PDF with MuPDF stderr suppressed; log any collected messages at DEBUG."""

@@ -10,7 +10,7 @@ repos:
     -   id: check-json
     -   id: check-added-large-files
         args: ['--maxkb=1024']
-        exclude: local_services/files/TDR-2025-ABCD/
+        exclude: '(?x)(^local_services/files/TDR-2025-ABCD/|e2e_tests/snapshots/)'
     -   id: check-merge-conflict
 
 - repo: https://github.com/Riverside-Healthcare/djLint
