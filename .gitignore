@@ -93,6 +93,7 @@ coverage.xml
 cover/
 e2e_tests/playwright-report/
 e2e_tests/test-results/
+e2e_tests/snapshot_diffs
 
 # Translations
 *.mo
